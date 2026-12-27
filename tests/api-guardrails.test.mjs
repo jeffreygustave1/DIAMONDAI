@@ -147,6 +147,15 @@ test("GitHub proposal requests are bounded before model work", async () => {
   assert.equal(continued,false);
 });
 
+test("Roblox Studio imports have a separate request limit",async()=>{
+  const env=sessionEnv();
+  const next=async()=>new Response("allowed");
+  const valid=await onRequest({request:request("/api/github/studio","x".repeat(48*1024)),env,next});
+  assert.equal(valid.status,200);
+  const oversized=await onRequest({request:request("/api/github/studio","x".repeat(128*1024+1)),env,next});
+  assert.equal(oversized.status,413);
+});
+
 test("chat endpoint passes guest requests through when D1 quota is exhausted", async () => {
   const env = {
     DB: {
@@ -258,11 +267,9 @@ test("chat answers the exact guest and unconfigured GitHub capability question w
   assert.equal(response.status,200);
   const body=await response.json();
   assert.equal(body.workspace,"guest");
-  assert.match(body.answer,/Guest workspace/i);
-  assert.match(body.answer,/member-only/i);
-  assert.match(body.answer,/deployment is not configured/i);
-  assert.match(body.answer,/GITHUB_CLIENT_ID.*GITHUB_CLIENT_SECRET.*GITHUB_TOKEN_ENCRYPTION_KEY/);
-  assert.match(body.answer,/Cloudflare Pages Settings > Variables and Secrets/i);
+  assert.match(body.answer,/signed-in DIAMOND member/i);
+  assert.match(body.answer,/secure token storage/i);
+  assert.match(body.answer,/GITHUB_TOKEN_ENCRYPTION_KEY/);
   assert.match(body.answer,/explicitly approving/i);
   assert.doesNotMatch(body.answer,/I don't have the capability to directly commit code to GitHub or perform any GitHub actions/i);
   assert.equal(assistantCalls,0);
@@ -334,7 +341,8 @@ test("homepage exposes provider choices, defaults to Auto and locks guest modes"
   assert.match(html,/GitHub coding agent/);
   assert.match(html,/review and approval/);
   assert.match(html,/Approve and commit/);
-  assert.match(html,/githubProposalId/);
+  assert.match(html,/githubProposal=proposal/);
+  assert.match(html,/Import Roblox Studio scripts/);
   const inlineScript=html.match(/<script>\s*([\s\S]*?)<\/script>/);
   assert.ok(inlineScript);
   assert.doesNotThrow(()=>new Function(inlineScript[1]));

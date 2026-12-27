@@ -20,8 +20,8 @@ function encryptionKey(value){
   throw new GithubError("GitHub token encryption is not configured with a valid 32-byte key.",503);
 }
 
-export function githubConfigured(env){
-  if(!env?.GITHUB_CLIENT_ID||!env?.GITHUB_CLIENT_SECRET||!env?.GITHUB_TOKEN_ENCRYPTION_KEY)return false;
+export function githubTokenStorageConfigured(env){
+  if(!env?.GITHUB_TOKEN_ENCRYPTION_KEY)return false;
   try{
     encryptionKey(env.GITHUB_TOKEN_ENCRYPTION_KEY);
     return true;
@@ -29,6 +29,10 @@ export function githubConfigured(env){
     if(error instanceof GithubError)return false;
     throw error;
   }
+}
+
+export function githubConfigured(env){
+  return !!(env?.GITHUB_CLIENT_ID&&env?.GITHUB_CLIENT_SECRET&&githubTokenStorageConfigured(env));
 }
 
 export async function encryptGithubToken(token,secret){
@@ -40,7 +44,7 @@ export async function encryptGithubToken(token,secret){
 
 export async function decryptGithubToken(value,secret){
   const [version,encodedIv,encodedCiphertext]=String(value||"").split(".");
-  if(version!=="v1"||!encodedIv||!encodedCiphertext)throw new GithubError("The saved GitHub connection is invalid. Reconnect GitHub.",503);
+  if((version!=="v1"&&version!=="pat-v1")||!encodedIv||!encodedCiphertext)throw new GithubError("The saved GitHub connection is invalid. Reconnect GitHub.",503);
   try{
     const key=await crypto.subtle.importKey("raw",encryptionKey(secret),"AES-GCM",false,["decrypt"]);
     const plaintext=await crypto.subtle.decrypt({name:"AES-GCM",iv:decodeBase64url(encodedIv)},key,decodeBase64url(encodedCiphertext));
@@ -52,7 +56,7 @@ export async function decryptGithubToken(value,secret){
 }
 
 export async function getGithubConnection(request,env){
-  if(!githubConfigured(env))throw new GithubError("GitHub coding is not configured for this deployment.",503);
+  if(!githubTokenStorageConfigured(env))throw new GithubError("GitHub coding is not configured for this deployment.",503);
   const session=await getSession(request,env);
   if(!session?.user_id)throw new GithubError("Sign in to a DIAMOND member account before connecting GitHub.",401);
   await ensureGithubTables(env);

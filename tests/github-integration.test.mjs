@@ -3,7 +3,10 @@ import assert from "node:assert/strict";
 import {onRequestGet as githubAuth} from "../functions/api/auth/github.js";
 import {onRequestPost as draftProposal} from "../functions/api/github/proposals.js";
 import {onRequestPost as commitProposal} from "../functions/api/github/commit.js";
-import {decryptGithubToken,encryptGithubToken,githubConfigured,validBranch,validFilePath,validRepository} from "../functions/api/github/_shared.js";
+import {onRequestPost as studioProposal} from "../functions/api/github/studio.js";
+import {onRequestPost as connectGithub} from "../functions/api/github/connect.js";
+import {onRequestPost as disconnectGithub} from "../functions/api/github/disconnect.js";
+import {decryptGithubToken,encryptGithubToken,githubConfigured,githubTokenStorageConfigured,validBranch,validFilePath,validRepository} from "../functions/api/github/_shared.js";
 
 const encryptionKey=Buffer.alloc(32,7).toString("base64");
 const configuredEnv={GITHUB_CLIENT_ID:"client-id",GITHUB_CLIENT_SECRET:"client-secret",GITHUB_TOKEN_ENCRYPTION_KEY:encryptionKey};
@@ -22,6 +25,51 @@ test("GitHub connection requires OAuth credentials and a 32-byte token key",()=>
   assert.equal(githubConfigured({...configuredEnv,GITHUB_TOKEN_ENCRYPTION_KEY:"not-a-32-byte-key"}),false);
   assert.equal(githubConfigured({...configuredEnv,GITHUB_TOKEN_ENCRYPTION_KEY:Buffer.alloc(31,7).toString("base64")}),false);
   assert.equal(githubConfigured({...configuredEnv,GITHUB_TOKEN_ENCRYPTION_KEY:"a".repeat(64)}),true);
+  assert.equal(githubTokenStorageConfigured({GITHUB_TOKEN_ENCRYPTION_KEY:encryptionKey}),true);
+});
+
+test("Fine-grained GitHub access is encrypted without OAuth and disconnect preserves login links",async()=>{
+  const token="github_pat_"+"test".repeat(22);
+  let savedToken,deleted=[];
+  const env={GITHUB_TOKEN_ENCRYPTION_KEY:encryptionKey,DB:{
+    prepare(sql){
+      let values=[];
+      return {
+        sql,
+        bind(...args){values=args;return this},
+        async run(){if(sql.includes("INSERT INTO github_connections"))savedToken=values[3];return {success:true}},
+        async first(){
+          if(sql.includes("FROM guest_sessions"))return {user_id:"member-1",owner_id:"member-1"};
+          if(sql.includes("FROM github_connections"))return {encrypted_token:savedToken};
+          return null;
+        }
+      };
+    },
+    async batch(statements){deleted=statements.map(statement=>statement.sql);return []}
+  }};
+  const originalFetch=globalThis.fetch;
+  globalThis.fetch=async(url,options)=>{
+    assert.equal(url,"https://api.github.com/user");
+    assert.equal(options.headers.authorization,"Bearer "+token);
+    return Response.json({id:42,login:"studio-user"});
+  };
+  const request=(path,body)=>new Request("https://diamondchat.test/api/github/"+path,{
+    method:"POST",headers:{"content-type":"application/json","Origin":"https://diamondchat.test","Cookie":"diamond_guest="+"a".repeat(43)},body:JSON.stringify(body)
+  });
+  try{
+    const classic=await connectGithub({request:request("connect",{token:"ghp_"+"a".repeat(36)}),env});
+    assert.equal(classic.status,400);
+    const valid=await connectGithub({request:request("connect",{token}),env});
+    assert.equal(valid.status,200);
+    assert.deepEqual(await valid.json(),{ok:true});
+    assert.match(savedToken,/^pat-v1\./);
+    assert.ok(!savedToken.includes(token));
+    assert.equal(await decryptGithubToken(savedToken,encryptionKey),token);
+    const disconnected=await disconnectGithub({request:request("disconnect",{}),env});
+    assert.equal(disconnected.status,200);
+    assert.deepEqual(await disconnected.json(),{ok:true,revoked:false,personalToken:true});
+    assert.deepEqual(deleted,["DELETE FROM github_connections WHERE user_id=?"]);
+  }finally{globalThis.fetch=originalFetch}
 });
 
 test("GitHub coding validates repository, branch, and file paths before API access",()=>{
@@ -72,14 +120,14 @@ test("GitHub writes reject cross-origin requests and require a member session",a
 
 test("GitHub changes are proposed first and commit only through the separate approval action",async()=>{
   const token="gho-test-token",encryptedToken=await encryptGithubToken(token,encryptionKey);
-  let savedProposal=null,writeCalls=0;
+  let savedProposal=null,writeCalls=0,modelCalls=0,tip="base-commit",postedBlob;
   const env={
     ...configuredEnv,
-    ASSISTANT:{fetch:async()=>new Response(JSON.stringify({answer:JSON.stringify({
+    ASSISTANT:{fetch:async()=>{modelCalls++;return new Response(JSON.stringify({answer:JSON.stringify({
       summary:"Update the greeting",
       commitMessage:"Update app greeting",
       files:[{path:"src/app.js",action:"update",content:"export const greeting = 'Welcome';\n"}]
-    })}),{headers:{"content-type":"application/json"}})},
+    })}),{headers:{"content-type":"application/json"}})}},
     DB:{
       prepare(sql){
         let values=[];
@@ -108,10 +156,11 @@ test("GitHub changes are proposed first and commit only through the separate app
     const method=options.method||"GET";
     if(method==="POST"||method==="PATCH")writeCalls++;
     if(url.pathname==="/repos/owner/repo")return Response.json({permissions:{push:true}});
-    if(url.pathname==="/repos/owner/repo/git/ref/heads/main")return Response.json({object:{sha:"base-commit"}});
+    if(url.pathname==="/repos/owner/repo/git/ref/heads/main")return Response.json({object:{sha:tip}});
     if(url.pathname==="/repos/owner/repo/git/commits/base-commit")return Response.json({tree:{sha:"base-tree"}});
     if(url.pathname==="/repos/owner/repo/contents/src/app.js")return Response.json({type:"file",encoding:"base64",size:22,sha:"file-sha",content:Buffer.from("export const greeting = 'Hi';\n").toString("base64")});
-    if(url.pathname==="/repos/owner/repo/git/blobs")return Response.json({sha:"blob-sha"});
+    if(url.pathname==="/repos/owner/repo/contents/src/Greeting.luau")return Response.json({type:"file",encoding:"base64",size:11,sha:"studio-file-old",content:Buffer.from("return 'Hi'\n").toString("base64")});
+    if(url.pathname==="/repos/owner/repo/git/blobs"){postedBlob=JSON.parse(options.body);return Response.json({sha:"blob-sha"})}
     if(url.pathname==="/repos/owner/repo/git/trees")return Response.json({sha:"tree-sha"});
     if(url.pathname==="/repos/owner/repo/git/commits")return Response.json({sha:"commit-sha",html_url:"https://github.com/owner/repo/commit/commit-sha"});
     if(url.pathname==="/repos/owner/repo/git/refs/heads/main")return Response.json({ref:"refs/heads/main"});
@@ -136,5 +185,29 @@ test("GitHub changes are proposed first and commit only through the separate app
     const committed=await commitResponse.json();
     assert.equal(committed.commitUrl,"https://github.com/owner/repo/commit/commit-sha");
     assert.equal(writeCalls,4);
+
+    const submitStudio=studioFiles=>studioProposal({
+      request:new Request("https://diamondchat.test/api/github/studio",{method:"POST",headers,body:JSON.stringify({repo:"owner/repo",branch:"main",commitMessage:"Update Studio greeting",studioFiles})}),env
+    });
+    assert.equal((await submitStudio([{path:"README.md",content:"outside Studio scope"}])).status,400);
+    assert.equal((await submitStudio([{path:"src/Greeting.luau",content:"return 'Hi'\n"}])).status,422);
+    const studioSource="\uFEFF-- Roblox Studio\r\nreturn 'Welcome'\r\n";
+    const studioResponse=await submitStudio([{path:"src/Greeting.luau",content:studioSource}]);
+    assert.equal(studioResponse.status,200);
+    const importProposal=await studioResponse.json();
+    assert.deepEqual(importProposal.files,[{path:"src/Greeting.luau",content:studioSource,before:"return 'Hi'\n",action:"update"}]);
+    assert.equal(modelCalls,1);
+    assert.equal(writeCalls,4);
+
+    const approveStudio=()=>commitProposal({
+      request:new Request("https://diamondchat.test/api/github/commit",{method:"POST",headers,body:JSON.stringify({proposalId:importProposal.proposalId})}),env
+    });
+    tip="another-commit";
+    assert.equal((await approveStudio()).status,409);
+    assert.equal(writeCalls,4);
+    tip="base-commit";
+    assert.equal((await approveStudio()).status,200);
+    assert.deepEqual(postedBlob,{content:studioSource,encoding:"utf-8"});
+    assert.equal(writeCalls,8);
   }finally{globalThis.fetch=originalFetch}
 });

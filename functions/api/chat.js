@@ -15,10 +15,10 @@ import {getSession,getSessionOwner} from "./_auth.js";
 import {rateLimit} from "./auth/_shared.js";
 import {askSharedAssistant} from "../_shared-assistant.js";
 import {normalizeHistoryCandidates,premiumAutoCareful} from "../../workers/diamond-core/context.js";
-import {ensureGithubTables,githubConfigured} from "./github/_shared.js";
+import {ensureGithubTables,githubTokenStorageConfigured} from "./github/_shared.js";
 
 async function githubCapabilityStatus(env,member,userId,checkConnection){
-  const configured=!!(env.DB&&githubConfigured(env));
+  const configured=!!(env.DB&&githubTokenStorageConfigured(env));
   const status={workspace:member?"member":"guest",configured,connection:member&&configured?"unknown":"not_applicable"};
   if(!member||!configured||!checkConnection)return status;
   try{
@@ -40,7 +40,7 @@ function githubContext(status){
   return [
     `VERIFIED GITHUB CODING STATUS: Workspace=${account}; deployment integration=${deployment}; this member's saved GitHub connection=${connection}. Treat these facts as authoritative.`,
     "GitHub coding is available only to signed-in DIAMOND members when this deployment is configured and their GitHub account is connected. The account panel opened by the sidebar account button contains the GitHub coding agent. Members choose a repository, branch, and files, review the full proposal, and explicitly approve each commit. Never say a guest can use the panel, claim a connection that is not verified, imply commits can be made directly from chat, or claim any commit happened without approval.",
-    status.configured?"If a member is not connected, direct them to the sidebar account button > GitHub coding agent > Connect GitHub.":"This deployment is unavailable for GitHub coding until a site administrator sets GITHUB_CLIENT_ID, GITHUB_CLIENT_SECRET, and a valid 32-byte GITHUB_TOKEN_ENCRYPTION_KEY in the Cloudflare Pages project settings (Settings > Variables and Secrets) and redeploys."
+    status.configured?"If a member needs to connect GitHub, direct them to the sidebar account button > GitHub coding agent. Enter repository tokens in the secure form and keep them out of chat.":"GitHub coding is available after an administrator configures a valid 32-byte GITHUB_TOKEN_ENCRYPTION_KEY and redeploys."
   ].join("\n");
 }
 
@@ -49,12 +49,12 @@ function githubCapabilityAnswer(message,status){
   const asksCapability=/\b(?:can|could|do|would)\s+you\b|\bare\s+you\s+(?:able|capable)\b/.test(question);
   if(question.length>500||!asksCapability||!/\b(?:commit|push)\b/.test(question)||!/\bgithub\b/.test(question)||/\b(?:how to|show me|teach me|steps?|instructions?)\b/.test(question))return "";
   const approval=" Every commit requires reviewing the proposed changes and explicitly approving it; nothing is committed directly from chat.";
-  const connectPath="Open the sidebar account button > GitHub coding agent > Connect GitHub.";
+  const connectPath="Open the sidebar account button > GitHub coding agent to connect repository access.";
   if(status.workspace==="guest"){
-    if(!status.configured)return "Not in this Guest workspace: GitHub coding is member-only, and this deployment is not configured for it. A site administrator must set GITHUB_CLIENT_ID, GITHUB_CLIENT_SECRET, and a valid 32-byte GITHUB_TOKEN_ENCRYPTION_KEY in Cloudflare Pages Settings > Variables and Secrets, then redeploy. After that, sign in or create a DIAMOND member account, then "+connectPath+approval;
+    if(!status.configured)return "GitHub coding requires a signed-in DIAMOND member account and a deployment with secure token storage. A site administrator needs to configure GITHUB_TOKEN_ENCRYPTION_KEY and redeploy before you can connect. "+connectPath+approval;
     return "Not in this Guest workspace: GitHub coding is available only to signed-in DIAMOND members. Sign in or create a member account, then "+connectPath+approval;
   }
-  if(!status.configured)return "Not on this deployment right now: GitHub coding is unavailable because the integration is not configured. A site administrator must set GITHUB_CLIENT_ID, GITHUB_CLIENT_SECRET, and a valid 32-byte GITHUB_TOKEN_ENCRYPTION_KEY in Cloudflare Pages Settings > Variables and Secrets, then redeploy. After setup, "+connectPath+approval;
+  if(!status.configured)return "GitHub coding becomes available once a site administrator configures GITHUB_TOKEN_ENCRYPTION_KEY and redeploys. "+connectPath+approval;
   if(status.connection==="connected")return "Yes—I can help prepare GitHub code changes through the GitHub coding agent, within that account’s GitHub permissions. Choose the repository, branch, and files there, then review and explicitly approve the proposed commit. I cannot commit directly from chat.";
   if(status.connection==="unknown")return "I can help prepare GitHub code changes through the GitHub coding agent, but I could not verify this account’s connection. Check the account panel > GitHub coding agent to connect or confirm GitHub."+approval;
   return "I can help with GitHub code changes through the GitHub coding agent, but this account is not connected yet. "+connectPath+approval;
