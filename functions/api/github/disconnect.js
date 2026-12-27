@@ -1,5 +1,5 @@
 import {sameOrigin} from "../auth/_shared.js";
-import {decryptGithubToken,currentMember,ensureGithubTables,githubErrorResponse} from "./_shared.js";
+import {decryptGithubToken,currentMember,ensureGithubTables,githubConfigured,githubErrorResponse} from "./_shared.js";
 
 function json(data,status=200){
   return Response.json(data,{status,headers:{"cache-control":"no-store"}});
@@ -11,8 +11,9 @@ export async function onRequestPost({request,env}){
     const {userId}=await currentMember(request,env);
     await ensureGithubTables(env);
     const connection=await env.DB.prepare("SELECT encrypted_token FROM github_connections WHERE user_id=?").bind(userId).first();
+    const personalToken=connection?.encrypted_token.startsWith("pat-v1.")??false;
     let revoked=false;
-    if(connection){
+    if(connection&&!personalToken&&githubConfigured(env)){
       try{
         const token=await decryptGithubToken(connection.encrypted_token,env.GITHUB_TOKEN_ENCRYPTION_KEY);
         const auth=btoa(env.GITHUB_CLIENT_ID+":"+env.GITHUB_CLIENT_SECRET);
@@ -24,10 +25,9 @@ export async function onRequestPost({request,env}){
         revoked=response.ok||response.status===404;
       }catch{}
     }
-    await env.DB.batch([
-      env.DB.prepare("DELETE FROM github_connections WHERE user_id=?").bind(userId),
-      env.DB.prepare("DELETE FROM identity_links WHERE user_id=? AND provider='github'").bind(userId)
-    ]);
-    return json({ok:true,revoked});
+    const removals=[env.DB.prepare("DELETE FROM github_connections WHERE user_id=?").bind(userId)];
+    if(!personalToken)removals.push(env.DB.prepare("DELETE FROM identity_links WHERE user_id=? AND provider='github'").bind(userId));
+    await env.DB.batch(removals);
+    return json({ok:true,revoked,personalToken});
   }catch(error){return githubErrorResponse(error)}
 }

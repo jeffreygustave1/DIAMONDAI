@@ -5,6 +5,8 @@ const ROUTES = new Map([
   ["/api/research", { maxBytes: 16 * 1024, label: "Research" }],
   ["/api/observe", { maxBytes: 8 * 1024 * 1024, label: "Screen observation" }],
   ["/api/github/proposals", { maxBytes: 32 * 1024, label: "GitHub proposal" }],
+  ["/api/github/studio", { maxBytes: 128 * 1024, label: "Roblox Studio import" }],
+  ["/api/github/connect", { maxBytes: 4 * 1024, label: "GitHub connection" }],
   ["/api/github/commit", { maxBytes: 4 * 1024, label: "GitHub commit" }],
   ["/api/github/disconnect", { maxBytes: 4 * 1024, label: "GitHub disconnect" }]
 ]);
