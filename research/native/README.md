@@ -17,3 +17,23 @@ Use Python and PyTorch in an isolated environment on the DIAMOND-owned host. Sta
 6. Frontier-scale compute and funding feasibility review before procurement.
 
 Original weights do not imply original framework code. Frontier parity is a research target, not a demonstrated capability. Keep existing production services until replacements are independently tested.
+
+
+## Offline CPU verification
+
+From the repository root with Python 3.12, NumPy 2.3.5 and Node 24:
+
+    OPENBLAS_NUM_THREADS=1 python research/native/check_cpu.py
+
+The script trains a four-layer CPU reference model for 80 steps on a repeated synthetic string, restores an ephemeral checkpoint and starts a loopback service on a dynamically assigned port. The Node test redirects only the exact expected loopback request to that port. Session, database and grant records are synthetic. The repeated validation phrase tests memorization only. The NPZ files contain inference weights and provenance, without optimizer state. Never use this fixture for member conversations.
+
+For an independent comparison with PyTorch installed:
+
+    OMP_NUM_THREADS=1 python -m unittest discover -s research/native -v
+    OMP_NUM_THREADS=1 python research/native/smoke.py
+
+The parity test loads matching weights and compares logits, loss and every parameter gradient. The PyTorch smoke test uses a separate corpus and fresh training run.
+
+## Self-hosted ROYES diagnostic
+
+On an isolated staging host, create a fresh checkpoint with `OPENBLAS_NUM_THREADS=1 python research/native/cpu.py /private/path/fixture.npz`. Provision a random DIAMOND_NATIVE_TOKEN of at least 32 characters through the service environment for both processes. Start `OPENBLAS_NUM_THREADS=1 python research/native/serve.py /private/path/fixture.npz` in the same network namespace as the self-hosted chat handler. Leave port 8791 on loopback. Enable ROYES_NATIVE_PROBE=enabled only on that staging handler. A verified premium session may POST {"message":"/native-check","expectedCharacter":"royes","nativeProbe":true} to /api/chat. The only model input is the hard-coded synthetic prefix. Disable by removing the flag and stopping the staging listener. Normal chat routing remains unchanged.
