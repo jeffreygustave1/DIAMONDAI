@@ -114,6 +114,33 @@ export async function onRequestPost({request,env,data}) {
     }
 
     if(!member&&/^(?:please\s+)?(?:remember|save|keep in mind|don\x27t forget|do not forget)(?:\s+that)?[,: ]+/i.test(message))return json({conversationId:String(body.conversationId||""),answer:"I can keep track of that while this chat is open, but guest conversations and memories are not saved. Sign in to DiamondChat to keep your conversations and memories.",createdAt:new Date().toISOString(),workspace:"guest"});
+    // Explicit self-hosted diagnostic only. No member text or history reaches the model.
+    if (body.nativeProbe === true) {
+      if (premiumCharacter !== "royes" || body.expectedCharacter !== "royes" ||
+          env.ROYES_NATIVE_PROBE !== "enabled" || message !== "/native-check" || body.delivery === "voice")
+        return json({error:"Native probe unavailable."},403);
+      const token = env.DIAMOND_NATIVE_TOKEN;
+      if (typeof token !== "string" || token.length < 32)
+        return json({error:"Native probe unavailable."},503);
+      try {
+        const result = await fetch("http://127.0.0.1:8791/generate", {
+          method:"POST", redirect:"error", signal:AbortSignal.timeout(5000),
+          headers:{"Content-Type":"application/json", Authorization:"Bearer "+token},
+          body:JSON.stringify({prompt:"ROYES:",count:15})
+        });
+        if (!result.ok) throw new Error();
+        const sample = await result.json();
+        if (sample.model !== "diamond-native-experimental" || sample.text !== "ROYES: DIAMOND ready.")
+          throw new Error();
+      } catch {
+        return json({error:"Native probe failed."},503);
+      }
+      const current = await getSession(request,env,{strict:true});
+      if (current?.user_id !== session.user_id ||
+          !(await env.DB.prepare("SELECT 1 AS premium FROM diamond_identity_links l JOIN diamond_owner_premium_grants g ON g.sub=l.sub WHERE l.user_id=? AND l.sub=?").bind(current.user_id,premiumSubject).first())?.premium)
+        return json({error:"Premium access is no longer verified."},403);
+      return json({character:"royes",nativeProbe:true,answer:"Synthetic DIAMOND Native check passed."});
+    }
     const clockTurn=member&&voiceDelivery&&isLocalClockQuestion(message);
     const clockAnswer=clockTurn?(localClockReply(body.deviceTimeZone)||"I can’t verify your local time from this device right now."):"";
     let canPersist=member&&!!env.DB;

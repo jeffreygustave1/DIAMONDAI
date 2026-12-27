@@ -12,6 +12,7 @@ jobs:
     env:
       OMP_NUM_THREADS: 1
       MKL_NUM_THREADS: 1
+      OPENBLAS_NUM_THREADS: 1
     steps:
       - uses: actions/checkout@v4
         with:
@@ -19,6 +20,11 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: python -m pip install numpy==2.3.5
+      - run: python research/native/check_cpu.py
       - run: python -m pip install --index-url https://download.pytorch.org/whl/cpu torch==2.8.0
       - run: python -m unittest discover -v -s research/native
       - run: python research/native/smoke.py

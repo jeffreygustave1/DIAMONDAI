@@ -4,7 +4,7 @@ import json
 import os
 import hmac
 from http.server import BaseHTTPRequestHandler, HTTPServer
-from infer import load_model, generate
+
 
 def main():
     p = argparse.ArgumentParser()
@@ -15,8 +15,17 @@ def main():
     token = os.environ.get("DIAMOND_NATIVE_TOKEN", "")
     if len(token) < 32:
         p.error("Set DIAMOND_NATIVE_TOKEN to a random secret of at least 32 characters")
-    model = load_model(a.checkpoint, a.device)
+    if a.checkpoint.endswith(".npz"):
+        if a.device != "cpu":
+            p.error("NumPy checkpoints require CPU")
+        from cpu import load, generate
+        model = load(a.checkpoint)
+    else:
+        from infer import load_model, generate
+        model = load_model(a.checkpoint, a.device)
     class Handler(BaseHTTPRequestHandler):
+        def log_message(self, *args):
+            pass
         def reply(self, status, data):
             body = json.dumps(data).encode()
             self.send_response(status)
@@ -49,7 +58,9 @@ def main():
                 self.reply(200,{"text":result,"model":"diamond-native-experimental"})
             except Exception:
                 self.reply(500,{"error":"Inference failed"})
-    HTTPServer(("127.0.0.1",a.port),Handler).serve_forever()
+    with HTTPServer(("127.0.0.1",a.port),Handler) as server:
+        print(server.server_port, flush=True)
+        server.serve_forever()
 
 if __name__ == "__main__":
     main()
