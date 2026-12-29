@@ -1,7 +1,7 @@
 /* DIAMOND Watchdog — canonical, opt-in browser diagnostics. No telemetry is uploaded. */
 (() => {
   "use strict";
-  const VERSION = "2026.12.24.4";
+  const VERSION = "2026.12.28.1";
   const DISPLAY_KEY="diamond-watchdog-display-v1";
   const DISPLAY_MODES=new Set(["icon","inline","stacked"]);
   const displayValue=(value,fallback="inline")=>DISPLAY_MODES.has(value)?value:DISPLAY_MODES.has(fallback)?fallback:"inline";
@@ -173,6 +173,10 @@
       .diamond-watchdog-dialog .dw-state i{height:8px;width:8px;border-radius:50%;background:#807b73;flex:0 0 8px}
       .diamond-watchdog-dialog .dw-state[data-running="true"] i{background:#70cc90;box-shadow:0 0 10px #70cc9088}
       .diamond-watchdog-dialog pre{font:11px/1.55 ui-monospace,monospace;white-space:pre-wrap;overflow-wrap:anywhere;max-height:230px;overflow:auto;color:var(--text,#e5ddd0);background:rgba(125,115,99,.09);border:1px solid var(--line,#39322c);border-radius:10px;padding:12px;margin:10px 0}
+      .diamond-watchdog-dialog .dw-service{border:1px solid var(--line,#39322c);border-radius:12px;padding:12px;margin:14px 0}
+      .diamond-watchdog-dialog .dw-service ul{list-style:none;padding:0;margin:6px 0;display:grid;gap:8px}
+      .diamond-watchdog-dialog .dw-service li{font-size:12px;overflow-wrap:anywhere;border-bottom:1px solid var(--line,#39322c);padding:6px 0}
+      .diamond-watchdog-dialog .dw-service li strong{display:block;color:var(--gold,#d8b77e)}
       .diamond-watchdog-dialog details{border-top:1px solid var(--line,#39322c);margin:18px 0 0;padding-top:12px;font-size:12px}
       .diamond-watchdog-dialog summary{cursor:pointer;color:var(--gold,#d8b77e)}
       @media(max-width:520px){.diamond-watchdog-dialog{padding:16px;border-radius:16px}.diamond-watchdog-dialog h2{font-size:22px}.diamond-watchdog-dialog .dw-actions button{flex:1 1 auto}}
@@ -191,7 +195,7 @@
     const dialog = doc.createElement("dialog");
     dialog.className = "diamond-watchdog-dialog";
     dialog.setAttribute("aria-label", "Diamond Watchdog");
-    dialog.innerHTML = '<header class="dw-header"><div><p class="dw-eyebrow">DIAMOND WORKSPACE · DIAGNOSTICS</p><h2>Diamond Watchdog</h2></div><button type="button" data-close aria-label="Close Watchdog">Close</button></header><section data-locked hidden><p>Sign in to your DIAMOND account to use Watchdog. No diagnostics have been collected.</p><button type="button" data-signin>Sign in to DIAMOND</button></section><section data-member hidden><p>Find browser-side errors and check the current website. Diagnostics stay in this tab until you choose to share them. Nothing is sent in the background.</p><fieldset data-display-controls><legend>Display preference</legend><div class="dw-actions"><button type="button" data-display-inline aria-pressed="true">Display GIF + DIAMOND WATCHDOG</button><button type="button" data-display-stacked aria-pressed="false">Display GIF + stacked DIAMOND / WATCHDOG</button><button type="button" data-display-icon aria-pressed="false">Display GIF only</button></div><p>Choose how this launcher appears on this website. The diagnostic controls do not change.</p></fieldset><div class="dw-state" data-state data-running="false"><i aria-hidden="true"></i><span data-state-text>Recording off</span></div><div class="dw-actions"><button type="button" data-start>Start diagnostics</button><button type="button" data-stop hidden>Stop diagnostics</button><button type="button" data-check>Check this website</button><button type="button" data-clear>Clear report</button></div><p data-status role="status" aria-live="polite">Start diagnostics before reproducing an issue.</p><pre data-report aria-label="Local diagnostic report"></pre><div class="dw-actions"><button type="button" data-copy>Copy report</button><button type="button" data-download>Download report</button><button type="button" data-review>Review with Diamond</button></div><details><summary>Use Watchdog on your website</summary><p>Website owners can install the canonical, opt-in widget on their own site. It checks that browser session only and does not require sharing access to your visitors or logs. Ask your site owner or member-session administrator to configure its access.</p><p data-integration></p><button type="button" data-copy-url>Copy integration script URL</button></details><p>No scheduled checks or arbitrary remote website scans are active. A clear report does not prove your site is error-free.</p></section>';
+    dialog.innerHTML = '<header class="dw-header"><div><p class="dw-eyebrow">DIAMOND WORKSPACE · DIAGNOSTICS</p><h2>Diamond Watchdog</h2></div><button type="button" data-close aria-label="Close Watchdog">Close</button></header><section data-locked hidden><p>Sign in to your DIAMOND account to use Watchdog. No diagnostics have been collected.</p><button type="button" data-signin>Sign in to DIAMOND</button></section><section data-member hidden><p>Find browser-side errors in this open tab only. Diagnostics stay in this tab until you choose to share them. Remote site checks are public reachability, not remote browser logs.</p><fieldset data-display-controls><legend>Display preference</legend><div class="dw-actions"><button type="button" data-display-inline aria-pressed="true">Display GIF + DIAMOND WATCHDOG</button><button type="button" data-display-stacked aria-pressed="false">Display GIF + stacked DIAMOND / WATCHDOG</button><button type="button" data-display-icon aria-pressed="false">Display GIF only</button></div><p>Choose how this launcher appears on this website. The diagnostic controls do not change.</p></fieldset><div class="dw-state" data-state data-running="false"><i aria-hidden="true"></i><span data-state-text>Recording off</span></div><div class="dw-actions"><button type="button" data-start>Start diagnostics</button><button type="button" data-stop hidden>Stop diagnostics</button><button type="button" data-check>Check this website</button><button type="button" data-clear>Clear report</button></div><p data-status role="status" aria-live="polite">Start diagnostics before reproducing an issue.</p><pre data-report aria-label="Local diagnostic report"></pre><div class="dw-actions"><button type="button" data-copy>Copy report</button><button type="button" data-download>Download report</button><button type="button" data-review>Review with Diamond</button></div><details><summary>Use Watchdog on your website</summary><p>Website owners can install the canonical, opt-in widget on their own site. It checks that browser session only and does not require sharing access to your visitors or logs. Ask your site owner or member-session administrator to configure its access.</p><p data-integration></p><button type="button" data-copy-url>Copy integration script URL</button></details><section data-service-section class="dw-service" hidden><h3>DIAMOND service health</h3><p data-service-target></p><p>Verified member checks of DIAMOND’s AI engine and fixed public pages. No chat text, browser logs or credentials are sent to the public probes.</p><div class="dw-actions"><button type="button" data-service-now>Check services now</button><button type="button" data-service-auto aria-pressed="false">Enable visible-tab checks</button></div><p data-service-status role="status" aria-live="polite">No service check has been run.</p><ul data-service-results aria-label="Service health results"></ul><button type="button" data-service-support hidden>Open DIAMOND Support for this check</button><p>Transient connection failures are rechecked once. Persistent issues need review and tests before a software repair. No automatic code or deployment changes.</p></section><p data-local-scope>A clear browser report does not prove your site is error-free. Browser recording is not a background uptime monitor.</p></section>';
     doc.body.appendChild(dialog);
     const el = name => dialog.querySelector("[data-" + name + "]");
     el("integration").textContent = new URL("diamond-watchdog.js", assetBase).href;
@@ -199,10 +203,47 @@
     const eligible = () => { try { return options.isMember?.() === true; } catch { return false; } };
     const collector = createCollector(host, { isMember: eligible, onChange: render });
     const v = { checking: false };
+    const serviceEnabled=options.serviceHealth===true&&host.location.origin==="https://diamondchat.pages.dev";
+    let service={checking:false,auto:false,timer:null,controller:null,epoch:0,report:null,key:""};
+    const targetIds=Object.freeze({diamondchat:"public-chat",diamondsite:"public-site",diamondlounge:"public-lounge",diamondbot:"public-bot",diamondlux:"public-lux",diamondcloud:"public-cloud",diamondofficial:"public-official",diamondsitechat:"public-sitechat"});
+    let targetSite="diamondchat";
+    const targetName=()=>host.DiamondFleet?.sites?.[targetSite]?.name||"DIAMOND AI";
+    const serviceItems=()=>new Set(targetSite==="diamondchat"||targetSite==="diamondcloud"?["assistant","public-chat","public-cloud"]:["assistant","public-chat",targetIds[targetSite]]);
+    function setTargetSite(value){if(!serviceEnabled||!Object.hasOwn(targetIds,value))return false;if(targetSite!==value){targetSite=value;clearService();render()}return true;}
+    function targetResult(){return service.report?.checks?.find(x=>x.id===targetIds[targetSite])}
+    const serviceStates={reachable:"Reachable",recovered:"Recovered on recheck", "needs-review":"Issue detected – review needed"};
+    function serviceKey(){try{return eligible()?String(options.getMemberKey?.()||""):""}catch{return ""}}
+    function clearService(){service.epoch++;service.controller?.abort();if(service.timer!==null)host.clearTimeout(service.timer);service={checking:false,auto:false,timer:null,controller:null,epoch:service.epoch,report:null,key:serviceKey()};el("service-results").replaceChildren();el("service-status").textContent="No service check has been run."}
+    function serviceSync(){if(!serviceEnabled)return;if(service.key!==serviceKey()||!eligible())clearService()}
+    function scheduleService(){if(service.timer!==null)host.clearTimeout(service.timer);service.timer=null;if(service.auto&&eligible()&&!doc.hidden)service.timer=host.setTimeout(runService,5*60*1000)}
+    function showService(report){el("service-results").replaceChildren();for(const check of report.checks){const li=doc.createElement("li"),title=doc.createElement("strong"),detail=doc.createElement("span");title.textContent=check.label+" · "+serviceStates[check.state];detail.textContent=check.action||"Expected health response received. This is not a full functionality test.";li.append(title,detail);el("service-results").appendChild(li)}}
+    async function runService(){
+      serviceSync();if(!serviceEnabled||!eligible()||!serviceKey()||service.checking||doc.hidden)return;
+      const epoch=++service.epoch,key=serviceKey(),controller=new AbortController();service.controller=controller;service.checking=true;render();el("service-status").textContent="Checking the AI engine and public DIAMOND pages…";
+      const timeout=host.setTimeout(()=>controller.abort(),8000);
+      try{
+       const r=await host.fetch("/api/watchdog-health"+(targetSite!=="diamondchat"?"?site="+encodeURIComponent(targetSite):""),{method:"POST",cache:"no-store",credentials:"same-origin",signal:controller.signal});
+       const d=await r.json();
+       if(epoch!==service.epoch||key!==serviceKey()||!eligible())return;
+       if(r.status===401){clearService();el("service-status").textContent="Sign in again before running service checks.";return}
+       if(!r.ok)throw Error(r.status===429?"Service check rate limit reached. Wait before checking again.":"Service check unavailable. Last result may be stale.");
+       if(d?.schema!=="diamond-watchdog-service-v1"||!Array.isArray(d.checks)||d.checks.length!==3||new Set(d.checks.map(x=>x.id)).size!==3||!d.checks.every(x=>serviceItems().has(x.id)&&Object.hasOwn(serviceStates,x.state)&&typeof x.label==="string")||typeof d.checkedAt!=="string"||(targetSite!=="diamondchat"&&d.site!==targetSite))throw Error("Service result could not be verified.");
+       service.report=d;showService(d);const issues=d.checks.filter(x=>x.state==="needs-review").length,recovered=d.checks.filter(x=>x.state==="recovered").length;
+       el("service-status").textContent=issues?issues+" issue(s) detected at "+d.checkedAt+". Review is required; no software repair verified.":recovered?recovered+" transient connection(s) responded on recheck at "+d.checkedAt+". No software changed.":"All three reachability checks responded at "+d.checkedAt+". Not a complete AI or security audit.";
+      }catch(e){if(epoch===service.epoch&&eligible()&&key===serviceKey())el("service-status").textContent=controller.signal.aborted?"Service check timed out. Last result may be stale.":String(e?.message||"Service check unavailable.").slice(0,180)}
+      finally{host.clearTimeout(timeout);if(epoch===service.epoch){service.checking=false;service.controller=null;render();scheduleService()}}
+    }
+    el("service-now").onclick=()=>runService();
+    el("service-support").onclick=()=>{const result=targetResult(),at=service.report?.checkedAt;if(!eligible()||!result||!Object.hasOwn(serviceStates,result.state)||typeof at!=="string"||!Number.isFinite(Date.parse(at))||typeof options.onSupport!=="function")return;close();options.onSupport({site:targetSite,state:result.state,checkedAt:at})};
+    el("service-auto").onclick=()=>{serviceSync();if(!serviceEnabled||!eligible()||!serviceKey())return;service.auto=!service.auto;render();if(service.auto)runService();else{scheduleService();el("service-status").textContent="Automatic visible-tab checks stopped. Last result is not a current guarantee."}};
+    if(serviceEnabled)doc.addEventListener?.("visibilitychange",()=>{if(!serviceEnabled)return;if(doc.hidden){if(service.timer!==null)host.clearTimeout(service.timer);service.timer=null;if(service.checking){service.epoch++;service.controller?.abort();service.controller=null;service.checking=false;}render()}else if(service.auto&&eligible())scheduleService()});
+    // No network probing is enabled by default. Periodic checks are opt-in
+    // while the canonical tab is visible; hidden tab, logout and pagehide stop.
     function syncDisplay(member){if(fixedDisplay)return;if(!member){display=defaultDisplay;preferenceLoaded=false;return}if(!preferenceLoaded){preferenceLoaded=true;try{display=displayValue(host.localStorage?.getItem(DISPLAY_KEY),defaultDisplay)}catch{display=defaultDisplay}}}
     function setDisplay(value){if(!eligible()||fixedDisplay||!DISPLAY_MODES.has(value))return false;display=value;preferenceLoaded=true;try{host.localStorage?.setItem(DISPLAY_KEY,value)}catch{}render();return true}
     function render() {
-      const member = eligible();syncDisplay(member);
+      const member = eligible();syncDisplay(member);serviceSync();
+      el("service-section").hidden=!serviceEnabled||!member;el("service-target").textContent="Selected public site: "+targetName()+". Browser diagnostics elsewhere in this panel are only for the current open tab.";el("service-support").hidden=!member||!targetResult()||typeof options.onSupport!=="function";el("service-now").disabled=service.checking;el("service-auto").setAttribute("aria-pressed",String(service.auto));el("service-auto").textContent=service.auto?"Stop visible-tab checks":"Enable visible-tab checks";
       const report = member ? collector.snapshot() : null;
       for(const item of launchers){
         applyDisplayClass(item.button,display);
@@ -243,18 +284,18 @@
       button.type="button";button.setAttribute("aria-haspopup","dialog");button.setAttribute("aria-label","Diamond Watchdog");button.title="Diamond Watchdog";
       renderArtwork(button,display);
       const item={button,beforeOpen,restoreFocus,hideWhenUnavailable:hideWhenUnavailable===true};launchers.push(item);
-      button.addEventListener("click",()=>openFrom(item));render();return true;
+      button.addEventListener("click",()=>{if(serviceEnabled)setTargetSite("diamondchat");openFrom(item)});render();return true;
     }
     addLauncher(launcher,{beforeOpen:options.beforeOpen,restoreFocus:options.restoreFocus,compact:options.compact===true,hideWhenUnavailable:options.hideWhenUnavailable===true});
     dialog.addEventListener("close",()=>{const item=activeLauncher;activeLauncher=null;if(!item)return;
       try{if(typeof item.restoreFocus==="function")item.restoreFocus();else if(!item.button.hidden&&!item.button.disabled&&item.button.isConnected!==false)item.button.focus?.();}catch{}
     });
-    host.addEventListener("pagehide", () => { collector.stop(); collector.clear(); });
+    host.addEventListener("pagehide", () => { collector.stop(); collector.clear(); if(serviceEnabled)clearService(); });
     host.addEventListener("storage",event=>{if(!fixedDisplay&&eligible()&&event.key===DISPLAY_KEY){display=displayValue(event.newValue,defaultDisplay);preferenceLoaded=true;render()}});
     el("display-inline").onclick=()=>setDisplay("inline");el("display-stacked").onclick=()=>setDisplay("stacked");el("display-icon").onclick=()=>setDisplay("icon");
     el("close").addEventListener("click", close);
     el("signin").addEventListener("click", () => { close(); options.onSignIn?.(); });
-    const text = () => { const r = collector.snapshot(); return r ? JSON.stringify(r, null, 2) : ""; };
+    const text = () => { const r = collector.snapshot(); return r ? JSON.stringify({...r,...(serviceEnabled&&service.report?{serviceHealth:service.report}:{})}, null, 2) : ""; };
     const message = value => { el("status").textContent = value; };
     el("start").onclick = () => { if (collector.start()) message("Recording started. Reproduce the issue in this tab."); };
     el("stop").onclick = () => { collector.stop(); message("Recording stopped. Your report remains until you clear it or leave this tab."); };
@@ -286,7 +327,7 @@
       close(); options.onReviewReport(value);
     };
     render();
-    return Object.freeze({ open, close, addLauncher, get displayMode(){return display}, setDisplayMode:setDisplay, syncEligibility: () => { collector.syncEligibility(); render(); }, stop: collector.stop, version: VERSION });
+    return Object.freeze({ open, close, addLauncher, setTargetSite, get displayMode(){return display}, setDisplayMode:setDisplay, syncEligibility: () => { collector.syncEligibility(); render(); }, stop: collector.stop, version: VERSION });
   }
 
   globalThis.DiamondWatchdog = Object.freeze({ version: VERSION, createCollector, mount, renderPreview });

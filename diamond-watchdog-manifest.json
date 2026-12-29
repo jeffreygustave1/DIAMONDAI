@@ -1,7 +1,7 @@
 {
   "name": "Diamond Watchdog",
   "owner": "DiamondChat",
-  "version": "2026.12.24.4",
+  "version": "2026.12.28.1",
   "script": "https://diamondchat.pages.dev/diamond-watchdog.js",
   "logo": "https://diamondchat.pages.dev/diamond-watchdog.gif",
   "installation": "Opt-in client widget; DiamondChat hides entry until authenticated membership is verified. External hosts supply their own authenticated member state.",
@@ -11,7 +11,10 @@
     "manual-current-origin-root-check",
     "copy-redacted-report",
     "download-redacted-report",
-    "explicit-review-in-diamondchat"
+    "explicit-review-in-diamondchat",
+    "verified-member-fixed-diamond-health-check",
+    "opt-in-visible-tab-periodic-checks",
+    "one-safe-idempotent-health-recheck"
   ],
   "backgroundMonitoring": false,
   "serverProxy": false,
@@ -21,5 +24,6 @@
     "inline",
     "stacked"
   ],
-  "displayPreference": "Verified member may choose origin-local display; verified owner installation may lock registered display mode. Preference never grants access."
+  "displayPreference": "Verified member may choose origin-local display; verified owner installation may lock registered display mode. Preference never grants access.",
+  "serviceHealthScope": "Canonical DIAMOND AI only. No arbitrary target URL or background browser data upload. No autonomous code repairs."
 }

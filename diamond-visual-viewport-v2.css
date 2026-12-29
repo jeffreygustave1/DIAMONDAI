@@ -1,0 +1,12 @@
+/* Opt-in geometry only. Preserve each surface's existing inline width and
+   horizontal layout. Only root hosts explicitly marked "fixed" are anchored;
+   nested conversations must use flex:1/min-height:0 instead of another dvh. */
+[data-diamond-viewport-anchor="fixed"][data-diamond-viewport-active="true"] {
+  position:fixed;
+  top:var(--diamond-vv-top);
+  bottom:auto;
+  height:var(--diamond-vv-height);
+  max-height:var(--diamond-vv-height);
+  min-height:0;
+}
+
