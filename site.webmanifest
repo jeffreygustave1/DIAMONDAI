@@ -1,14 +1,32 @@
 {
   "id": "/",
-  "name": "DiamondChat",
-  "short_name": "DiamondChat",
-  "description": "DiamondChat AI workspace",
+  "name": "DIAMOND AI",
+  "short_name": "DIAMOND AI",
+  "description": "DIAMOND AI workspace",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
   "background_color": "#11100f",
   "theme_color": "#11100f",
   "icons": [
+    {
+      "src": "/diamond-install-192-v1.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/diamond-install-512-v1.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/diamond-install-maskable-512-v1.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
     {
       "src": "/diamond-logo.svg",
       "sizes": "any",
