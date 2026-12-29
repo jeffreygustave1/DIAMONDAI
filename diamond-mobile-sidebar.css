@@ -1,0 +1,233 @@
+/* One mobile scroll surface; keep desktop rail boxes and glass exactly as before. */
+.sidebar-scroll{display:contents}
+@media(max-width:720px){
+ .app{position:relative}
+ .app>.sidebar{position:absolute;inset:0 auto 0 0;height:100%;max-height:100%;min-height:0;display:flex;flex-direction:column;padding:0 max(10px,env(safe-area-inset-right,0px)) 0 max(10px,env(safe-area-inset-left,0px));overflow:hidden;transition:transform .25s ease}
+ .app>.sidebar:not(.open){visibility:hidden;pointer-events:none}
+ .app>.sidebar.open{visibility:visible;pointer-events:auto}
+ .sidebar-scroll{display:block;flex:1 1 0;min-height:0;min-width:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;touch-action:pan-y;-webkit-overflow-scrolling:touch;scrollbar-width:none;padding:max(8px,env(safe-area-inset-top,0px)) 2px 12px}
+ .sidebar-scroll::-webkit-scrollbar{display:none}
+ .sidebar-scroll>.brand{position:relative;min-height:46px;padding:2px 40px 2px 4px;gap:9px;letter-spacing:.14em;font-size:20px}
+ .sidebar-scroll>.brand .diamond-wake-button{flex-basis:40px;width:40px;height:40px}
+ .sidebar-scroll>.brand .sidebar-hide{display:grid!important;position:absolute;right:0;top:50%;transform:translateY(-50%);min-width:34px;min-height:34px}
+ .sidebar-scroll>.brand-subtitle{padding:2px 4px 9px 5px;font-size:9px;letter-spacing:.12em}
+ /* Full speech-service, auto-send and microphone terms stay available one tap
+    away, and retain the existing aria-describedby and live status. */
+ .sidebar-scroll>#diamondWakeCue{display:none}
+ .sidebar-scroll>.diamond-wake-details{padding:0 3px;margin:1px 0 0;font-size:11px}
+ .sidebar-scroll>.diamond-wake-details summary{min-height:31px;display:list-item;line-height:31px;padding:0 3px}
+ .sidebar-scroll>.diamond-wake-details summary::after{content:" · Awakening"}
+ .sidebar-scroll>.diamond-wake-details[open] summary{margin-bottom:4px}
+ .sidebar-scroll .diamond-wake-disclosure{line-height:1.45;padding:2px 3px 6px;margin:0}
+ .sidebar-scroll>.diamond-wake-status:not([data-sidebar-requested="true"]){display:none}
+ .sidebar-scroll>.diamond-wake-status{padding:0 5px;margin:0 0 5px;line-height:1.35;overflow-wrap:anywhere}
+ .sidebar-scroll>.new{display:block;width:100%;min-height:43px;padding:10px 12px}
+ .sidebar-scroll>.nav{gap:1px;margin:7px 0 3px}
+ .sidebar-scroll>.nav button:not([hidden]){min-height:40px;font-size:13px;padding:6px 10px;overflow-wrap:anywhere}
+ .sidebar-scroll>.nav button[hidden]{display:none!important}
+ .sidebar-scroll>.label{padding:12px 8px 7px;letter-spacing:.10em;font-size:10px;color:var(--muted)}
+ .sidebar-scroll>.history{display:flex;flex-direction:column;gap:3px;overflow:visible;min-height:0}
+ .sidebar-scroll>.history button{flex:0 0 auto;min-height:42px;padding:10px 10px;font-size:14px;line-height:1.35;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ .sidebar>.profile{flex:0 0 auto;min-width:0;margin:0;padding:8px 4px max(8px,env(safe-area-inset-bottom,0px));min-height:60px}
+ .sidebar>.profile #accountOpen{width:100%;min-height:44px}
+ .sidebar>.profile .account-profile-label{font-size:13px;line-height:1.35;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+ .sidebar-scroll :is(button,summary):focus-visible{outline:2px solid var(--gold)!important;outline-offset:-2px}
+}
+@media(max-width:720px) and (prefers-reduced-motion:reduce){.app>.sidebar{transition:none!important}}
+
+/* Mobile Premium only: allow the real workspace light/colour to show through
+   a tint that keeps near-white text readable on even a bright backdrop. */
+@media(max-width:720px){
+ body[data-premium-character="royes"]:not([data-premium-call-active="true"]) {--royes-glass-mobile-rail:rgba(16,15,14,.64)}
+ html[data-theme="light"] body[data-premium-character="royes"]:not([data-premium-call-active="true"]) {--royes-glass-mobile-rail:rgba(244,240,235,.72)}
+ body[data-premium-character="royes"]:not([data-premium-call-active="true"]) .app>.sidebar{
+   background:var(--royes-glass-mobile-rail);backdrop-filter:blur(18px) saturate(120%);-webkit-backdrop-filter:blur(18px) saturate(120%)
+ }
+ body[data-premium-character="royes"]:not([data-premium-call-active="true"]) .app>.overlay.show{background:rgba(0,0,0,.24)}
+ body[data-premium-character="royes"]:not([data-premium-call-active="true"]) .sidebar :is(.nav button,.history button,.account-profile-label){color:var(--text)}
+}
+@media(max-width:720px) and (prefers-reduced-transparency:reduce), (max-width:720px) and (forced-colors:active){
+ body[data-premium-character="royes"]:not([data-premium-call-active="true"]),
+ html[data-theme="light"] body[data-premium-character="royes"]:not([data-premium-call-active="true"]){--royes-glass-mobile-rail:var(--panel)}
+ body[data-premium-character="royes"]:not([data-premium-call-active="true"]) .app>.sidebar{backdrop-filter:none;-webkit-backdrop-filter:none}
+}
+
+/* Premium standalone presentation only. Keep the existing measured composer
+   geometry, approved avatar, message controls and all account/security dialogs. */
+body[data-premium-character="royes"]:not([data-premium-call-active="true"]){
+ --diamond-premium-clear-surface:rgba(16,15,14,.70);
+ --diamond-premium-clear-control:rgba(216,183,126,.065);
+ --diamond-premium-clear-hover:rgba(216,183,126,.13);
+ --diamond-premium-clear-border:rgba(216,183,126,.22);
+}
+html[data-theme="light"] body[data-premium-character="royes"]:not([data-premium-call-active="true"]){
+ --diamond-premium-clear-surface:rgba(244,240,235,.78);
+ --diamond-premium-clear-control:rgba(118,87,38,.065);
+ --diamond-premium-clear-hover:rgba(118,87,38,.12);
+ --diamond-premium-clear-border:rgba(118,87,38,.20);
+}
+body[data-premium-character="royes"]:not([data-premium-call-active="true"]) .main>.composer{
+ background:var(--diamond-premium-clear-control)!important;
+ backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);
+}
+body[data-premium-character="royes"]:not([data-premium-call-active="true"]) .main>.composer :is(#plusButton,#send,.mode-button){
+ background:var(--diamond-premium-clear-control)!important;
+}
+body[data-premium-character="royes"]:not([data-premium-call-active="true"]) .main>.composer :is(#plusButton,#send,.mode-button):hover{
+ background:var(--diamond-premium-clear-hover)!important;
+}
+body[data-premium-character="royes"]:not([data-premium-call-active="true"]) .composer :is(.send-menu,.plus-menu,.diamond-composer-plus-menu){
+ background:var(--diamond-premium-clear-surface)!important;
+ color:var(--text);border-color:var(--diamond-premium-clear-border);
+ backdrop-filter:blur(18px) saturate(120%);-webkit-backdrop-filter:blur(18px) saturate(120%);
+}
+body[data-premium-character="royes"]:not([data-premium-call-active="true"]) .composer :is(.send-menu,.plus-menu,.diamond-composer-plus-menu) button{
+ color:var(--text);
+}
+body[data-premium-character="royes"]:not([data-premium-call-active="true"]) #center .diamond-message-action-row button{
+ background:transparent;color:var(--text);
+}
+body[data-premium-character="royes"]:not([data-premium-call-active="true"]) #center .diamond-message-action-row button:hover{
+ background:var(--diamond-premium-clear-hover);
+}
+/* General/preferences and app discovery are decorative workspace surfaces;
+   Account, Connections, Website verification and security dialogs retain the
+   original styles, affordances, disclosure and confirmation boundaries. */
+body[data-premium-character="royes"]:not([data-premium-call-active="true"]) #panel:has(#settingsGeneral:not([hidden]),#settingsApps:not([hidden])){
+ background:var(--diamond-premium-clear-surface)!important;
+ border-color:var(--diamond-premium-clear-border);
+ backdrop-filter:blur(18px) saturate(120%);-webkit-backdrop-filter:blur(18px) saturate(120%);
+}
+body[data-premium-character="royes"]:not([data-premium-call-active="true"]) #panel:has(#settingsGeneral:not([hidden]),#settingsApps:not([hidden])) :is(#settingsNavigation button,.settings-heading button,.settings-card button,.settings-card,select){
+ background:var(--diamond-premium-clear-control);
+ border-color:var(--diamond-premium-clear-border);color:var(--text);
+}
+body[data-premium-character="royes"]:not([data-premium-call-active="true"]) #panel:has(#settingsGeneral:not([hidden]),#settingsApps:not([hidden])) #settingsNavigation button[aria-current="page"]{
+ background:var(--diamond-premium-clear-hover);color:var(--gold);
+}
+@media(prefers-reduced-transparency:reduce),(forced-colors:active){
+ body[data-premium-character="royes"]:not([data-premium-call-active="true"]),
+ html[data-theme="light"] body[data-premium-character="royes"]:not([data-premium-call-active="true"]){
+  --diamond-premium-clear-surface:var(--panel);
+  --diamond-premium-clear-control:var(--panel);
+  --diamond-premium-clear-hover:var(--bg);
+  --diamond-premium-clear-border:var(--line);
+ }
+ body[data-premium-character="royes"]:not([data-premium-call-active="true"]) :is(.main>.composer,.composer .send-menu,.composer .plus-menu,.composer .diamond-composer-plus-menu,#panel:has(#settingsGeneral:not([hidden]),#settingsApps:not([hidden]))){
+  backdrop-filter:none;-webkit-backdrop-filter:none;
+ }
+}
+
+/* Extremely short phones keep the DIAMOND wordmark and all real navigation;
+   the redundant subtitle is omitted to expose another readable history row. */
+@media(max-width:720px) and (max-height:650px){
+ .sidebar-scroll>.brand-subtitle{display:none}
+ .sidebar-scroll>.nav{margin-top:5px;margin-bottom:1px}
+ .sidebar-scroll>.label{padding-top:8px}
+}
+
+/* Premium rail: one true liquid-glass surface. The verified Premium workspace
+   currently exposes data-premium-character=royes; no account/role logic changes.
+   Do not create opaque child tiles or obscure the actual transcript backdrop.
+   The desktop rail retains its reserved layout; its glass samples the shared
+   workspace ambient backdrop, while the mobile drawer samples the real
+   transcript and avatar underneath. */
+body[data-premium-character="royes"]:not([data-premium-call-active="true"]){
+ --premium-rail-tint:rgba(16,15,14,.24);
+ --premium-rail-highlight:rgba(216,183,126,.035);
+ --premium-rail-ink:var(--text);
+ --premium-rail-muted:#d2c7b9;
+ --premium-rail-focus:var(--gold);
+ --premium-rail-shadow:0 1px 3px rgba(0,0,0,.88),0 0 8px rgba(0,0,0,.46);
+ background-image:radial-gradient(ellipse at 0 13%,rgba(216,183,126,.115),transparent 34%),
+  radial-gradient(ellipse at 86% 16%,rgba(216,183,126,.025),transparent 54%),
+  linear-gradient(115deg,rgba(255,255,255,.008),transparent 48%);
+}
+html[data-theme="light"] body[data-premium-character="royes"]:not([data-premium-call-active="true"]){
+ --premium-rail-tint:rgba(244,240,235,.32);
+ --premium-rail-highlight:rgba(118,87,38,.035);
+ --premium-rail-ink:var(--text);
+ --premium-rail-muted:#554b42;
+ --premium-rail-shadow:0 1px 3px rgba(255,255,255,.78),0 0 8px rgba(255,255,255,.42);
+ background-image:radial-gradient(ellipse at 0 13%,rgba(216,183,126,.16),transparent 34%),
+  radial-gradient(ellipse at 86% 16%,rgba(118,87,38,.045),transparent 54%);
+}
+body[data-premium-character="royes"]:not([data-premium-call-active="true"]) .app>.sidebar{
+ background:linear-gradient(124deg,var(--premium-rail-highlight),transparent 45%),var(--premium-rail-tint);
+ backdrop-filter:blur(24px) saturate(135%);-webkit-backdrop-filter:blur(24px) saturate(135%);
+ border-right-color:transparent;box-shadow:none;
+ color:var(--premium-rail-ink);
+}
+body[data-premium-character="royes"]:not([data-premium-call-active="true"]) .sidebar :is(.sidebar-scroll,.profile,.history,.nav,.diamond-conversation-row,.diamond-conversation-toolbar){
+ background:transparent!important;box-shadow:none!important;border-color:transparent!important;
+}
+body[data-premium-character="royes"]:not([data-premium-call-active="true"]) .sidebar :is(.brand-subtitle,.label,.diamond-wake-details,.diamond-wake-status){
+ color:var(--premium-rail-muted)!important;text-shadow:var(--premium-rail-shadow);
+}
+body[data-premium-character="royes"]:not([data-premium-call-active="true"]) .sidebar :is(.new,.nav button,.history button,.diamond-conversation-toolbar button,.diamond-conversation-project-filter,#accountOpen,#settings){
+ background:transparent!important;color:var(--premium-rail-ink)!important;
+ border-color:transparent!important;box-shadow:none!important;text-shadow:var(--premium-rail-shadow);
+}
+body[data-premium-character="royes"]:not([data-premium-call-active="true"]) .sidebar :is(.new,.nav button,.history button,.diamond-conversation-toolbar button,#accountOpen,#settings):hover{
+ background:var(--premium-rail-highlight)!important;
+}
+body[data-premium-character="royes"]:not([data-premium-call-active="true"]) .sidebar :is(.history button.active,.diamond-conversation-toolbar button[aria-pressed="true"]){
+ background:transparent!important;color:var(--premium-rail-focus)!important;
+ font-weight:600;
+ box-shadow:inset 2px 0 0 var(--premium-rail-focus)!important;
+}
+body[data-premium-character="royes"]:not([data-premium-call-active="true"]) .sidebar>.profile{
+ border-top-color:transparent!important;
+}
+body[data-premium-character="royes"]:not([data-premium-call-active="true"]) .sidebar>.profile #accountOpen{
+ background:transparent!important;border-color:transparent!important;outline:none;box-shadow:none!important;
+}
+body[data-premium-character="royes"]:not([data-premium-call-active="true"]) .sidebar #accountOpen .account-avatar{
+ background:transparent!important;border-color:transparent!important;outline:none;box-shadow:none!important;
+}
+body[data-premium-character="royes"]:not([data-premium-call-active="true"]) :is(.sidebar #sidebarHide,.app>.sidebar-show){
+ appearance:none;-webkit-appearance:none;-webkit-tap-highlight-color:transparent;
+ background:transparent!important;border-color:transparent!important;box-shadow:none!important;
+ backdrop-filter:none;-webkit-backdrop-filter:none;
+ color:var(--premium-rail-focus)!important;text-shadow:var(--premium-rail-shadow);
+ border-radius:50%;
+}
+body[data-premium-character="royes"]:not([data-premium-call-active="true"]) :is(.sidebar #sidebarHide,.app>.sidebar-show):hover{
+ background:var(--premium-rail-highlight)!important;
+}
+body[data-premium-character="royes"]:not([data-premium-call-active="true"]) :is(.sidebar button,.sidebar summary,.sidebar select,.app>.sidebar-show):focus-visible{
+ outline:2px solid var(--premium-rail-focus)!important;outline-offset:-2px;
+}
+@media(max-width:720px){
+ /* The dismiss layer is still clickable across the workspace. It no longer
+    dims the content under the drawer; only the uncovered workspace is tinted. */
+ body[data-premium-character="royes"]:not([data-premium-call-active="true"]) .app>.overlay.show{
+  background:linear-gradient(to right,transparent 0 min(86vw,320px),rgba(0,0,0,.21) min(86vw,320px) 100%);
+ }
+ /* Avoid an unnecessary transformed backdrop layer when settled: Safari
+    otherwise may composite a separate blank backing instead of the real page. */
+ body[data-premium-character="royes"]:not([data-premium-call-active="true"]) .app>.sidebar.open{
+  transform:none;will-change:auto;
+ }
+}
+@media(prefers-reduced-transparency:reduce),(forced-colors:active){
+ body[data-premium-character="royes"]:not([data-premium-call-active="true"]),
+ html[data-theme="light"] body[data-premium-character="royes"]:not([data-premium-call-active="true"]){
+  --premium-rail-tint:var(--panel);--premium-rail-highlight:var(--bg);
+  --premium-rail-ink:var(--text);--premium-rail-muted:var(--muted);
+  --premium-rail-shadow:none;background-image:none;
+ }
+ body[data-premium-character="royes"]:not([data-premium-call-active="true"]) .app>.sidebar{
+  background:var(--panel);backdrop-filter:none;-webkit-backdrop-filter:none;
+  border-right-color:var(--line);
+ }
+}
+@media(forced-colors:active){
+ body[data-premium-character="royes"]:not([data-premium-call-active="true"]) .app>.sidebar{
+  background:Canvas!important;border-right-color:CanvasText!important;color:CanvasText;
+ }
+ body[data-premium-character="royes"]:not([data-premium-call-active="true"]) .sidebar :is(.new,.nav button,.history button,.diamond-conversation-toolbar button,.diamond-conversation-project-filter,#accountOpen,#settings,.brand-subtitle,.label,.diamond-wake-details,.diamond-wake-status),
+ body[data-premium-character="royes"]:not([data-premium-call-active="true"]) :is(.sidebar #sidebarHide,.app>.sidebar-show){color:CanvasText!important;text-shadow:none}
+ body[data-premium-character="royes"]:not([data-premium-call-active="true"]) .sidebar :is(.history button.active,.diamond-conversation-toolbar button[aria-pressed="true"]){color:Highlight!important;box-shadow:none!important;outline:1px solid Highlight!important}
+ body[data-premium-character="royes"]:not([data-premium-call-active="true"]) :is(.sidebar button,.sidebar summary,.sidebar select,.app>.sidebar-show):focus-visible{outline:2px solid Highlight!important}
+}

@@ -11,3 +11,25 @@
 .diamond-royce-call[data-phase="listening"] .diamond-royce-call-status{color:var(--gold)}
 .diamond-royce-call[data-phase="speaking"] .diamond-royce-call-status{color:var(--gold)}
 @media(max-width:720px){.diamond-royce-call{margin:4px 12px 0;padding:8px}.diamond-royce-call-toolbar{gap:5px}.diamond-royce-call-toolbar button{min-height:44px;padding:7px 8px;font-size:11px}}
+
+.diamond-royce-call-timer[hidden],.diamond-royce-call-helpers[hidden]{display:none!important}
+.diamond-royce-call[data-active="true"] .diamond-royce-call-toolbar{display:flex;justify-content:space-between;align-items:end;gap:7px;flex-wrap:nowrap}
+.diamond-royce-call[data-active="true"] .diamond-royce-phone-control{flex:0 1 auto;display:flex;flex-direction:column;align-items:center;gap:6px;border:0!important;border-radius:0;background:transparent!important;color:inherit;padding:0 4px;min-width:0;white-space:nowrap;box-shadow:none}
+.diamond-royce-phone-face{display:grid;place-items:center;width:clamp(58px,20vw,88px);aspect-ratio:1;border-radius:50%;background:linear-gradient(145deg,rgba(255,255,255,.10),rgba(255,255,255,.025));color:var(--text);border:1px solid rgba(216,183,126,.42);box-shadow:inset 0 1px 2px rgba(255,255,255,.16),0 4px 14px rgba(0,0,0,.10);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.diamond-royce-phone-face svg{width:46%;height:46%;display:block}
+.diamond-royce-phone-label{font:600 clamp(13px,3.8vw,17px)/1.2 system-ui,sans-serif}
+.diamond-royce-phone-control[aria-pressed="true"] .diamond-royce-phone-face{color:var(--gold);background:linear-gradient(145deg,rgba(216,183,126,.20),rgba(216,183,126,.065));border-color:rgba(216,183,126,.78)}
+.diamond-royce-phone-end .diamond-royce-phone-face{background:linear-gradient(145deg,rgba(240,47,41,.18),rgba(240,47,41,.045));color:#ff7b75;border-color:rgba(255,108,101,.76)}
+.diamond-royce-mute-slash{display:none}
+.diamond-royce-phone-mute[aria-pressed="true"] .diamond-royce-mute-slash{display:block}
+.diamond-royce-phone-control:focus-visible .diamond-royce-phone-face{outline:2px solid var(--gold);outline-offset:4px}
+.diamond-royce-call-helpers{display:flex;justify-content:center;gap:6px}
+.diamond-royce-call-helpers button{border:1px solid rgba(216,183,126,.46);color:inherit;background:rgba(255,255,255,.06);border-radius:20px;min-height:34px;padding:6px 16px;cursor:pointer;font:600 12px/1.25 system-ui,sans-serif}
+.diamond-royce-call[data-active="true"] .diamond-royce-call-timer{text-align:center;font-weight:650}
+@media(max-height:540px){.diamond-royce-phone-face{width:clamp(52px,15dvh,68px)}}
+
+html[data-theme="light"] .diamond-royce-phone-end .diamond-royce-phone-face{color:#a52b26;border-color:rgba(165,43,38,.72)}
+html[data-theme="light"] .diamond-royce-phone-control[aria-pressed="true"] .diamond-royce-phone-face{border-color:#765726}
+@media(prefers-reduced-transparency:reduce){
+ .diamond-royce-phone-face{backdrop-filter:none;-webkit-backdrop-filter:none}
+}

@@ -18,7 +18,7 @@ function mount({dialog,royceButton,isPremium,getMemberKey,mainHost=null,previewH
  let miniCanvas=null,lastPreview=0,owner="",generation=0,renderId=0,assetController=null,portraitJob=null,modelJob=null,portraitURL="",modelData=null,runtimePromise=null,rig=null,rigHost=null,rigPending=false,failed3d=false,portraitFailed=false,active=true,scheduled=false,mode="";
  const motion=root.matchMedia?.("(prefers-reduced-motion: reduce)");
  const key=()=>{try{return isPremium()===true?String(getMemberKey()||""):""}catch{return ""}};
- const canMove=()=>!doc.hidden&&!motion?.matches&&!root.navigator?.connection?.saveData;
+ const effects=root.DiamondAnimationEffects;const canMove=()=>!doc.hidden&&(effects?effects.state().enabled:!motion?.matches)&&!root.navigator?.connection?.saveData;
  const isRoyce=()=>mainHost?!!owner&&visible(mainHost):dialog.open&&dialog.getAttribute("data-assistant")==="royce";
  const visible=el=>{if(!el||!el.getClientRects().length)return false;const r=el.getBoundingClientRect();return r.width>0&&r.height>0&&r.right>0&&r.bottom>0&&r.left<root.innerWidth&&r.top<root.innerHeight};
  function valid(g){return active&&!!owner&&generation===g&&key()===owner;}
@@ -99,7 +99,7 @@ function mount({dialog,royceButton,isPremium,getMemberKey,mainHost=null,previewH
    if(valid(g)&&!rig&&!rigPending&&!failed3d&&canMove()&&desired()!=="none")queue();
   }
  }
- function applyCallState(){const phase=mainHost?.querySelector(".diamond-royce-call")?.dataset.phase;rig?.setState?.(["listening","thinking","speaking"].includes(phase)?phase:"idle");}
+ function applyCallState(){const phase=mainHost?.dataset.inlineVoicePhase||mainHost?.querySelector(".diamond-royce-call")?.dataset.phase;rig?.setState?.(["listening","thinking","speaking"].includes(phase)?phase:"idle");}
  function desired(){return isRoyce()?"panel":visible(previewHost||sidebar)?"sidebar":"none";}
  function reconcile(){
   scheduled=false;sync(false);if(!owner)return;
@@ -125,10 +125,10 @@ function mount({dialog,royceButton,isPremium,getMemberKey,mainHost=null,previewH
  }
  function queue(){if(!active||scheduled)return;scheduled=true;root.requestAnimationFrame(reconcile);}
  function sync(schedule=true){const next=key();if(next!==owner){wipe();owner=next;}if(!owner){if(sidebar.textContent||scene.hidden===false)wipe();return;}if(schedule)queue();}
- const observer=new MutationObserver(queue);observer.observe(dialog,{attributes:true,attributeFilter:["open","data-assistant"]});observer.observe(royceButton,{attributes:true,attributeFilter:["hidden","disabled"]});if(mainHost)observer.observe(mainHost,{attributes:true,subtree:true,attributeFilter:["hidden","data-profile-open","data-phase","data-call-active"]});
+ const observer=new MutationObserver(queue);observer.observe(dialog,{attributes:true,attributeFilter:["open","data-assistant"]});observer.observe(royceButton,{attributes:true,attributeFilter:["hidden","disabled"]});if(mainHost)observer.observe(mainHost,{attributes:true,subtree:true,attributeFilter:["hidden","data-profile-open","data-phase","data-call-active","data-inline-voice-active","data-inline-voice-phase"]});
  const io=typeof IntersectionObserver==="function"?new IntersectionObserver(queue):null;io?.observe(sidebar);if(previewHost)io?.observe(previewHost);io?.observe(canvas);
- doc.addEventListener("visibilitychange",queue);motion?.addEventListener?.("change",queue);
- function destroy(){active=false;wipe();owner="";observer.disconnect();io?.disconnect();doc.removeEventListener("visibilitychange",queue);motion?.removeEventListener?.("change",queue);scene.remove();sidebar.classList.remove("diamond-royce-character-icon");previewHost?.classList.remove("diamond-royce-character-icon");}
+ doc.addEventListener("visibilitychange",queue);motion?.addEventListener?.("change",queue);const unsubscribe=effects?.subscribe(queue);
+ function destroy(){active=false;unsubscribe?.();wipe();owner="";observer.disconnect();io?.disconnect();doc.removeEventListener("visibilitychange",queue);motion?.removeEventListener?.("change",queue);scene.remove();sidebar.classList.remove("diamond-royce-character-icon");previewHost?.classList.remove("diamond-royce-character-icon");}
  sync();return Object.freeze({sync,destroy});
 }
 root.DiamondRoyceCharacter=Object.freeze({mount});

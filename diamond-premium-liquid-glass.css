@@ -1,0 +1,182 @@
+/* DIAMOND Premium only — neutral liquid glass, one actual shared backdrop.
+   Presentation only: no geometry, entitlement, avatar, gesture, or voice changes.
+   Leave the distinct full Call state and active champagne Live Voice composer
+   to their own reviewed styles. Reduced transparency and forced colors remain
+   genuinely opaque for accessibility; controls retain real focus and actions. */
+body[data-premium-character="royes"]:not([data-premium-call-active="true"]){
+ --liquid-glass-surface:rgba(18,20,22,.075);
+ --liquid-glass-rail:rgba(255,255,255,.025);
+ --liquid-glass-control:rgba(255,255,255,.050);
+ --liquid-glass-hover:rgba(255,255,255,.115);
+ --liquid-glass-edge:rgba(225,230,235,.17);
+ --liquid-glass-specular:rgba(255,255,255,.085);
+ --liquid-glass-ink:#f5f6f8;
+ --liquid-glass-muted:#d4d9df;
+ --liquid-glass-focus:#d8e2e9;
+ --liquid-glass-shadow:0 1px 2px rgba(0,0,0,.92),0 0 5px rgba(0,0,0,.62);
+ --liquid-glass-filter:blur(22px) saturate(108%) brightness(.84);
+ --liquid-glass-fallback:#202427;
+ /* Neutral ambient light is the backing, not another opaque overlay. */
+ background-color:#121619;
+ background-image:radial-gradient(ellipse at 8% 5%,rgba(122,130,137,.20),transparent 46%),
+  radial-gradient(ellipse at 83% 28%,rgba(102,112,120,.12),transparent 52%),
+  linear-gradient(125deg,#191d20,#101315 75%);
+}
+html[data-theme="light"] body[data-premium-character="royes"]:not([data-premium-call-active="true"]){
+ --liquid-glass-surface:rgba(246,249,252,.11);
+ --liquid-glass-rail:rgba(255,255,255,.045);
+ --liquid-glass-control:rgba(20,28,36,.045);
+ --liquid-glass-hover:rgba(20,28,36,.105);
+ --liquid-glass-edge:rgba(45,54,62,.19);
+ --liquid-glass-specular:rgba(255,255,255,.19);
+ --liquid-glass-ink:#18212a;
+ --liquid-glass-muted:#37434d;
+ --liquid-glass-focus:#263d53;
+ --liquid-glass-shadow:0 1px 2px rgba(255,255,255,.92),0 0 5px rgba(255,255,255,.57);
+ --liquid-glass-filter:blur(22px) saturate(104%) brightness(1.06);
+ --liquid-glass-fallback:#edf1f4;
+ background-color:#edf1f4;
+ background-image:radial-gradient(ellipse at 8% 5%,rgba(255,255,255,.75),transparent 48%),
+  radial-gradient(ellipse at 83% 28%,rgba(175,185,195,.16),transparent 52%),
+  linear-gradient(125deg,#e6eaed,#f3f5f7 75%);
+}
+body[data-premium-character="royes"]:not([data-premium-call-active="true"]) :is(.app,.main,#center,.messages,.welcome,.message,.message-content,.message .bubble){
+ background:transparent!important;box-shadow:none!important;
+}
+body[data-premium-character="royes"]:not([data-premium-call-active="true"]) :is(.top,#center .message-author,#center .message .bubble,#center .welcome h1){
+ color:var(--liquid-glass-ink)!important;text-shadow:var(--liquid-glass-shadow);
+}
+body[data-premium-character="royes"]:not([data-premium-call-active="true"]) :is(.top small,.welcome p,.status,.fine,.attachment-count,.diamond-voice-status){
+ color:var(--liquid-glass-muted)!important;text-shadow:var(--liquid-glass-shadow);
+}
+body[data-premium-character="royes"]:not([data-premium-call-active="true"]) :is(.app>.sidebar,.top){
+ background:linear-gradient(124deg,var(--liquid-glass-specular),transparent 48%),var(--liquid-glass-rail)!important;
+ backdrop-filter:var(--liquid-glass-filter)!important;-webkit-backdrop-filter:var(--liquid-glass-filter)!important;
+ border-color:transparent!important;box-shadow:none!important;color:var(--liquid-glass-ink)!important;
+}
+body[data-premium-character="royes"]:not([data-premium-call-active="true"]) .app>.overlay.show{
+ background:rgba(255,255,255,.015)!important;
+}
+/* One clear rail, no nested cards or opaque rows. Keep the selected marker. */
+body[data-premium-character="royes"]:not([data-premium-call-active="true"]) .sidebar :is(.brand,.brand-subtitle,.label,.diamond-wake-details,.diamond-wake-status,.diamond-wake-cue,.diamond-wake-disclosure,.diamond-conversation-project,.diamond-conversation-empty){
+ color:var(--liquid-glass-muted)!important;text-shadow:var(--liquid-glass-shadow);
+}
+body[data-premium-character="royes"]:not([data-premium-call-active="true"]) .sidebar :is(.new,.nav button,.history button,.diamond-conversation-toolbar button,.diamond-conversation-project-filter,#accountOpen,#settings,.account-profile-label,#sidebarHide){
+ background:transparent!important;border-color:transparent!important;color:var(--liquid-glass-ink)!important;box-shadow:none!important;text-shadow:var(--liquid-glass-shadow);
+}
+body[data-premium-character="royes"]:not([data-premium-call-active="true"]) .sidebar :is(.history button.active,.diamond-conversation-toolbar button[aria-pressed="true"]){
+ background:var(--liquid-glass-control)!important;box-shadow:inset 2px 0 0 var(--liquid-glass-focus)!important;color:var(--liquid-glass-ink)!important;
+}
+body[data-premium-character="royes"]:not([data-premium-call-active="true"]) :is(.sidebar #sidebarHide,.app>.sidebar-show){
+ background:transparent!important;border-color:transparent!important;color:var(--liquid-glass-ink)!important;box-shadow:none!important;text-shadow:var(--liquid-glass-shadow);
+}
+body[data-premium-character="royes"]:not([data-premium-call-active="true"]) .sidebar :is(.new,.nav button,.history button,.diamond-conversation-toolbar button,#accountOpen,#settings):hover,
+body[data-premium-character="royes"]:not([data-premium-call-active="true"]) :is(.sidebar #sidebarHide,.app>.sidebar-show):hover{
+ background:var(--liquid-glass-hover)!important;
+}
+/* Glass popovers, settings, profile, real menus and dialogs. No size/position,
+   visibility, action, pointer-event, or disabled-state change. */
+body[data-premium-character="royes"]:not([data-premium-call-active="true"]) :is(#panel:has(#settingsGeneral:not([hidden]),#settingsApps:not([hidden])),#panel,#accountPanel,.diamond-conversation-menu,.diamond-conversation-dialog,.diamond-user-edit-dialog,.diamond-persona-dialog,.diamond-wake-dialog,#diamondPremiumMain[data-profile-open="true"]){
+ background:linear-gradient(135deg,var(--liquid-glass-specular),transparent 40%,var(--liquid-glass-control)),var(--liquid-glass-surface)!important;
+ border-color:var(--liquid-glass-edge)!important;color:var(--liquid-glass-ink)!important;
+ backdrop-filter:var(--liquid-glass-filter)!important;-webkit-backdrop-filter:var(--liquid-glass-filter)!important;
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.10),0 10px 30px rgba(0,0,0,.14)!important;
+}
+body[data-premium-character="royes"]:not([data-premium-call-active="true"]) :is(dialog.diamond-conversation-dialog,dialog.diamond-user-edit-dialog,dialog.diamond-persona-dialog,dialog.diamond-wake-dialog)::backdrop,
+body[data-premium-character="royes"]:not([data-premium-call-active="true"]) #premiumProfileBackdrop{
+ background:rgba(15,17,19,.11)!important;backdrop-filter:blur(2px);-webkit-backdrop-filter:blur(2px);
+}
+body[data-premium-character="royes"]:not([data-premium-call-active="true"]) :is(#panel:has(#settingsGeneral:not([hidden]),#settingsApps:not([hidden])),#panel,#accountPanel,.diamond-conversation-menu,.diamond-conversation-dialog,.diamond-user-edit-dialog,.diamond-persona-dialog,.diamond-wake-dialog,#diamondPremiumMain[data-profile-open="true"]) :is(h2,h3,h4,strong,label,p,small,summary,button:not(.diamond-conversation-danger),a,textarea,select,input){
+ color:var(--liquid-glass-ink)!important;text-shadow:var(--liquid-glass-shadow);
+}
+body[data-premium-character="royes"]:not([data-premium-call-active="true"]) :is(#panel:has(#settingsGeneral:not([hidden]),#settingsApps:not([hidden])),#panel,#accountPanel,.diamond-conversation-menu,.diamond-conversation-dialog,.diamond-user-edit-dialog,.diamond-persona-dialog,.diamond-wake-dialog) :is(.settings-card,.github-agent,.profile-quick-actions,.linked-account-row,.diamond-conversation-note,.auth-help,.provider-setup-note){
+ background:transparent!important;border-color:var(--liquid-glass-edge)!important;box-shadow:none!important;
+}
+body[data-premium-character="royes"]:not([data-premium-call-active="true"]) :is(#panel:has(#settingsGeneral:not([hidden]),#settingsApps:not([hidden])),#panel,#accountPanel,.diamond-conversation-menu,.diamond-conversation-dialog,.diamond-user-edit-dialog,.diamond-persona-dialog,.diamond-wake-dialog,#diamondPremiumMain[data-profile-open="true"]) :is(button,select,textarea,input:not([type="checkbox"]):not([type="radio"]):not([type="range"])){
+ background:var(--liquid-glass-control)!important;border-color:var(--liquid-glass-edge)!important;box-shadow:none!important;
+}
+body[data-premium-character="royes"]:not([data-premium-call-active="true"]) :is(#panel:has(#settingsGeneral:not([hidden]),#settingsApps:not([hidden])),#panel,#accountPanel,.diamond-conversation-menu,.diamond-conversation-dialog,.diamond-user-edit-dialog,.diamond-persona-dialog,.diamond-wake-dialog,#diamondPremiumMain[data-profile-open="true"]) :is(button:not(:disabled):hover,button[aria-current="page"],button[aria-pressed="true"]){
+ background:var(--liquid-glass-hover)!important;
+}
+body[data-premium-character="royes"]:not([data-premium-call-active="true"]) :is(#panel:has(#settingsGeneral:not([hidden]),#settingsApps:not([hidden])),#panel,#accountPanel,.diamond-conversation-dialog,.diamond-user-edit-dialog,.diamond-wake-dialog) :is(select option,select optgroup){
+ background:var(--liquid-glass-fallback)!important;color:var(--liquid-glass-ink)!important;text-shadow:none;
+}
+body[data-premium-character="royes"]:not([data-premium-call-active="true"]) :is(#panel:has(#settingsGeneral:not([hidden]),#settingsApps:not([hidden])),#panel,#accountPanel) [data-state="error"]{
+ color:#ffaeae!important;
+}
+html[data-theme="light"] body[data-premium-character="royes"]:not([data-premium-call-active="true"]) :is(#panel:has(#settingsGeneral:not([hidden]),#settingsApps:not([hidden])),#panel,#accountPanel) [data-state="error"]{color:#9d2424!important}
+body[data-premium-character="royes"]:not([data-premium-call-active="true"]) :is(#panel:has(#settingsGeneral:not([hidden]),#settingsApps:not([hidden])),#panel,#accountPanel) :is(#profileAvatar,#profilePreviewPhoto){
+ border-color:transparent!important;outline:none;box-shadow:none!important;background:transparent!important;
+}
+body[data-premium-character="royes"]:not([data-premium-call-active="true"]) #diamondPremiumMini{
+ border-color:transparent!important;outline:none;box-shadow:none!important;background:transparent!important;
+}
+body[data-premium-character="royes"]:not([data-premium-call-active="true"]) #diamondPremiumMain[data-profile-open="true"] :is(.diamond-royce-call,.diamond-royce-character,.diamond-royce-scene,.royes-approved-stage){
+ background:transparent!important;box-shadow:none!important;border-color:transparent!important;
+}
+/* Idle typed composer only: the active champagne Live Voice pill is explicitly
+   outside these selectors. Preserve keyboard and pointer accessibility. */
+body[data-premium-character="royes"]:not([data-premium-call-active="true"]):not([data-premium-inline-voice="true"]) .main>.composer{
+ background:linear-gradient(130deg,var(--liquid-glass-specular),transparent 45%),var(--liquid-glass-surface)!important;
+ border-color:var(--liquid-glass-edge)!important;
+ backdrop-filter:var(--liquid-glass-filter)!important;-webkit-backdrop-filter:var(--liquid-glass-filter)!important;
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.09),0 6px 20px rgba(0,0,0,.10)!important;
+}
+body[data-premium-character="royes"]:not([data-premium-call-active="true"]):not([data-premium-inline-voice="true"]) .main>.composer :is(#plusButton,#send,.mode-button,#diamondLiveVoice,.diamond-voice-controls button,.attachment-thumb,.attachment-thumb button){
+ background:var(--liquid-glass-control)!important;border-color:var(--liquid-glass-edge)!important;
+ outline:none;box-shadow:none!important;color:var(--liquid-glass-ink)!important;text-shadow:var(--liquid-glass-shadow);
+}
+body[data-premium-character="royes"]:not([data-premium-call-active="true"]):not([data-premium-inline-voice="true"]) .main>.composer :is(textarea,.composer-row,.composer-meta){
+ background:transparent!important;color:var(--liquid-glass-ink)!important;text-shadow:var(--liquid-glass-shadow);
+}
+body[data-premium-character="royes"]:not([data-premium-call-active="true"]):not([data-premium-inline-voice="true"]) .main>.composer textarea::placeholder{color:var(--liquid-glass-muted)!important}
+body[data-premium-character="royes"]:not([data-premium-call-active="true"]):not([data-premium-inline-voice="true"]) .main>.composer :is(.send-menu,.plus-menu,.mode-menu,.diamond-composer-menu,.diamond-composer-plus-menu){
+ background:linear-gradient(135deg,var(--liquid-glass-specular),transparent 46%),var(--liquid-glass-surface)!important;
+ border-color:var(--liquid-glass-edge)!important;color:var(--liquid-glass-ink)!important;
+ backdrop-filter:var(--liquid-glass-filter)!important;-webkit-backdrop-filter:var(--liquid-glass-filter)!important;
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.10),0 10px 30px rgba(0,0,0,.14)!important;
+}
+body[data-premium-character="royes"]:not([data-premium-call-active="true"]):not([data-premium-inline-voice="true"]) .main>.composer :is(.send-menu,.plus-menu,.mode-menu,.diamond-composer-menu,.diamond-composer-plus-menu) :is(button,strong,small){
+ background:transparent!important;color:var(--liquid-glass-ink)!important;text-shadow:var(--liquid-glass-shadow);border-color:transparent!important;
+}
+body[data-premium-character="royes"]:not([data-premium-call-active="true"]):not([data-premium-inline-voice="true"]) .main>.composer :is(.send-menu,.plus-menu,.mode-menu,.diamond-composer-menu,.diamond-composer-plus-menu) button:not(:disabled):hover{background:var(--liquid-glass-hover)!important}
+body[data-premium-character="royes"]:not([data-premium-call-active="true"]) #center :is(.suggestions button,.diamond-user-message-actions button,.diamond-message-action-row button){
+ background:transparent!important;border-color:transparent!important;color:var(--liquid-glass-ink)!important;text-shadow:var(--liquid-glass-shadow);
+}
+body[data-premium-character="royes"]:not([data-premium-call-active="true"]) #center :is(.suggestions button,.diamond-user-message-actions button,.diamond-message-action-row button):hover{background:var(--liquid-glass-hover)!important}
+body[data-premium-character="royes"]:not([data-premium-call-active="true"]) #center .bubble :is(pre,code,table){
+ background:var(--liquid-glass-control)!important;border-color:var(--liquid-glass-edge)!important;
+}
+/* Visible focus is never removed just to look clean. */
+body[data-premium-character="royes"]:not([data-premium-call-active="true"]) :is(.sidebar,.top,#center,#panel,#accountPanel,.diamond-conversation-menu,.diamond-conversation-dialog,.diamond-user-edit-dialog,.diamond-persona-dialog,.diamond-wake-dialog) :is(button,a,input,select,textarea,summary):focus-visible,
+body[data-premium-character="royes"]:not([data-premium-call-active="true"]):not([data-premium-inline-voice="true"]) .main>.composer :is(button,textarea):focus-visible{
+ outline:2px solid var(--liquid-glass-focus)!important;outline-offset:2px;
+}
+@media(prefers-reduced-transparency:reduce),(prefers-contrast:more),(forced-colors:active){
+ body[data-premium-character="royes"]:not([data-premium-call-active="true"]),
+ html[data-theme="light"] body[data-premium-character="royes"]:not([data-premium-call-active="true"]){
+  --liquid-glass-surface:var(--liquid-glass-fallback);
+  --liquid-glass-rail:var(--liquid-glass-fallback);
+  --liquid-glass-control:var(--liquid-glass-fallback);
+  --liquid-glass-specular:transparent;
+  --liquid-glass-filter:none;
+  --liquid-glass-shadow:none;
+  background-image:none;
+ }
+ body[data-premium-character="royes"]:not([data-premium-call-active="true"]) :is(.app>.sidebar,.top,#panel:has(#settingsGeneral:not([hidden]),#settingsApps:not([hidden])),#panel,#accountPanel,.diamond-conversation-menu,.diamond-conversation-dialog,.diamond-user-edit-dialog,.diamond-persona-dialog,.diamond-wake-dialog),
+ body[data-premium-character="royes"]:not([data-premium-call-active="true"]):not([data-premium-inline-voice="true"]) .main>.composer{
+  background:var(--liquid-glass-fallback)!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
+ }
+ body[data-premium-character="royes"]:not([data-premium-call-active="true"]) .app>.overlay.show{background:rgba(0,0,0,.25)!important}
+ body[data-premium-character="royes"]:not([data-premium-call-active="true"]) #center .message .bubble{background:var(--liquid-glass-fallback)!important}
+}
+@media(forced-colors:active){
+ body[data-premium-character="royes"]:not([data-premium-call-active="true"]),
+ html[data-theme="light"] body[data-premium-character="royes"]:not([data-premium-call-active="true"]){
+  --liquid-glass-ink:CanvasText;--liquid-glass-muted:CanvasText;
+  --liquid-glass-fallback:Canvas;--liquid-glass-edge:CanvasText;
+  --liquid-glass-focus:Highlight;--liquid-glass-hover:ButtonFace;
+  background:Canvas!important;
+ }
+ body[data-premium-character="royes"]:not([data-premium-call-active="true"]) .sidebar :is(.history button.active,.diamond-conversation-toolbar button[aria-pressed="true"]){color:Highlight!important;outline:1px solid Highlight!important}
+}

@@ -57,24 +57,229 @@ body[data-premium-character="royes"] .message .bubble{
  border:0!important;background:transparent!important;box-shadow:none!important;
  color:var(--text);backdrop-filter:none!important;
 }
-/* Use the real available main panel width/height, not a fixed character size.
-   The desktop text lane and right-side character have separate space. */
+/* Keep the established 800px reading/composer measure. Center both in the
+   real main panel wherever they fit; on narrower desktops reserve only the
+   right avatar's actual width and a modest gap, then center as far right as
+   possible without covering text. The left rail balances the composition. */
 @media(min-width:1000px){
  body[data-premium-character="royes"] .main{
-  --royes-side:min(48%,calc(var(--royes-stage-height,0px)*2/3));
+  --royes-panel-width:var(--royes-stage-width,100%);
+  --royes-gap:clamp(18px,1.5vw,28px);
+  --royes-avatar-width:min(calc(var(--royes-panel-width)*.40),max(0px,calc(var(--royes-stage-height,100vh)*2/3 - 6px)));
+  --royes-safe-width:calc(var(--royes-panel-width) - var(--royes-avatar-width) - var(--royes-gap)*3);
+  --royes-left-rail:min(120px,calc(var(--royes-panel-width)*.08));
+  --royes-chat-width:min(800px,max(280px,calc(var(--royes-safe-width) - var(--royes-left-rail))));
+  --royes-chat-left:min(calc((var(--royes-panel-width) - var(--royes-chat-width))/2),calc(var(--royes-gap) + max(0px,calc(var(--royes-safe-width) - var(--royes-chat-width)))*.68));
+  /* Transcript independently approaches a point modestly left of main
+     center. Its column narrows if needed so the full-body avatar is clear.
+     Do not change the already-approved composer variables or dimensions. */
+  --royes-transcript-right:calc(var(--royes-panel-width) - var(--royes-avatar-width) - var(--royes-gap)*2);
+  --royes-transcript-center:min(calc(var(--royes-panel-width)*.375),calc(var(--royes-transcript-right) - 140px));
+  --royes-transcript-width:min(var(--royes-chat-width),max(280px,calc((var(--royes-transcript-right) - var(--royes-transcript-center))*2)));
+  --royes-transcript-left:max(var(--royes-gap),calc(var(--royes-transcript-center) - var(--royes-transcript-width)/2));
  }
  body[data-premium-character="royes"] #center{
-  align-items:flex-start;padding-left:22px;padding-right:calc(var(--royes-side) + 28px);
+  align-items:flex-start;padding-left:var(--royes-transcript-left);
+  padding-right:max(0px,calc(var(--royes-panel-width) - var(--royes-transcript-left) - var(--royes-transcript-width)));
  }
- body[data-premium-character="royes"] #center .messages{width:100%;max-width:none;margin-left:0;margin-right:0;min-width:0}
- body[data-premium-character="royes"] #center .welcome{width:100%}
+ body[data-premium-character="royes"] #center .messages{
+  width:100%;max-width:800px;margin-left:0;margin-right:0;min-width:0;
+ }
+ body[data-premium-character="royes"] #center .welcome{width:100%;max-width:800px}
  body[data-premium-character="royes"] .main>.royes-approved-background{
-  place-items:center end;padding:4px 12px 4px 0;
+  place-items:center end;padding:4px var(--royes-gap) 4px 0;
  }
  body[data-premium-character="royes"] .royes-approved-background canvas{
-  width:min(calc(var(--royes-stage-height,0px)*2/3 - 6px),48%);height:auto;max-height:100%;opacity:1;object-fit:contain;
+  width:var(--royes-avatar-width);height:auto;max-height:100%;opacity:.94;
+  object-fit:contain;filter:none;box-shadow:none;
  }
  body[data-premium-character="royes"] .main>.composer{
-  width:calc(100% - var(--royes-side) - 50px);max-width:none;margin-left:22px;margin-right:auto;
+  width:var(--royes-chat-width);max-width:800px;
+  margin-left:var(--royes-chat-left);margin-right:auto;
+ }
+}
+
+/* At normal desktop and widescreen, preserve the approved full-height ROYES
+   proportions rather than limiting the avatar to a fixed portrait size. */
+@media(min-width:1536px){
+ body[data-premium-character="royes"] .main{
+  --royes-avatar-width:min(calc(var(--royes-panel-width)*.48),max(0px,calc(var(--royes-stage-height,100vh)*2/3 - 6px)));
+ }
+}
+
+/* One live render, tiny synchronized head-and-shoulders views. The static
+   portrait remains a fallback but never ghosts through a moving silhouette. */
+#diamondPremiumMini,#premiumProfileAvatar{position:relative;overflow:hidden}
+#diamondPremiumMini>.royes-live-avatar,#premiumProfileAvatar>.royes-live-avatar{
+ position:absolute;inset:0;width:100%;height:100%;display:block;object-fit:cover;
+ pointer-events:none;border-radius:50%;
+}
+#diamondPremiumMini[data-royes-live-avatar="true"]>img,#premiumProfileAvatar[data-royes-live-avatar="true"]>img{visibility:hidden}
+
+/* Full viewport foreground call. Show the entire approved seated character
+   and chair with no portrait crop, frame or circular border. Reuse the
+   account-gated canvas and preserve the independent mini/profile crops. */
+body[data-premium-call-active="true"] .main{isolation:auto!important}
+body[data-premium-call-active="true"] .sidebar,body[data-premium-call-active="true"] .sidebar-show{visibility:hidden!important;pointer-events:none!important}
+#diamondPremiumMain[data-call-active="true"]{
+ position:fixed;inset:0;z-index:2147483000;max-width:none;width:100%;height:var(--app-vh,100dvh);
+ display:flex;flex-direction:column;justify-content:flex-start;align-items:center;gap:0;
+ overflow:hidden;border-radius:0;margin:0;padding:calc(max(30px,env(safe-area-inset-top)) + 8px) 14px max(26px,env(safe-area-inset-bottom));
+ color:var(--text);background:linear-gradient(135deg,rgba(255,255,255,.045),transparent 54%,rgba(216,183,126,.025));
+ backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);
+ font:16px/1.4 system-ui,sans-serif;
+}
+#diamondPremiumMain[data-call-active="true"] .diamond-royce-character{
+ width:auto;height:min(52dvh,calc((100vw - 28px)*1.5),560px);
+ max-width:100%;aspect-ratio:2 / 3;margin:0;padding:0;border:0;
+ border-radius:0;background:transparent;box-shadow:none;outline:none;
+ flex:0 0 auto;order:0;
+}
+#diamondPremiumMain[data-call-active="true"] .diamond-royce-scene{
+ height:100%;width:100%;aspect-ratio:auto;position:relative;overflow:visible;
+ border:0;border-radius:0;background:transparent;box-shadow:none;outline:none;
+}
+#diamondPremiumMain[data-call-active="true"] .royes-approved-stage{
+ position:relative;width:100%;height:100%;display:grid;place-items:center;
+ overflow:visible;border:0;border-radius:0;background:transparent;
+}
+#diamondPremiumMain[data-call-active="true"] .royes-approved-stage canvas{
+ display:block;position:static!important;width:100%!important;height:100%!important;
+ max-width:100%;max-height:100%;object-fit:contain!important;
+ border:0;border-radius:0;background:transparent;box-shadow:none;outline:none;
+}
+#diamondPremiumMain[data-call-active="true"] .diamond-royce-call{
+ width:min(540px,100%);max-width:100%;flex:1 1 auto;min-height:0;
+ display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:0;margin:0;padding:0;
+}
+#diamondPremiumMain[data-call-active="true"] .diamond-royce-call-timer{
+ margin:clamp(8px,2dvh,20px) 0 4px;color:#8ddaf5;font:650 clamp(27px,5dvh,42px)/1 system-ui,sans-serif;
+}
+#diamondPremiumMain[data-call-active="true"] .diamond-royce-call-status{color:var(--text)!important;max-width:min(420px,100%);font-size:12px;opacity:.92;margin:8px 0;line-height:1.4}
+#diamondPremiumMain[data-call-active="true"] .diamond-royce-call-helpers{margin-top:auto}
+#diamondPremiumMain[data-call-active="true"] .diamond-royce-call-toolbar{margin-top:auto;width:100%;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));justify-items:center;align-items:end;padding:14px 0 0}
+#diamondPremiumMain[data-call-active="true"] .diamond-royce-call-helpers:not([hidden])+.diamond-royce-call-toolbar{margin-top:8px}
+#diamondPremiumMain[data-call-active="true"] .diamond-royce-phone-control{appearance:none;border:0!important;outline:0!important;box-shadow:none!important;background:transparent!important;color:var(--text)!important}
+@media (min-height:541px) and (max-height:600px){
+ #diamondPremiumMain[data-call-active="true"] .diamond-royce-character{height:min(46dvh,calc((100vw - 28px)*1.5))}
+}
+@media(max-height:540px){
+ #diamondPremiumMain[data-call-active="true"]{padding-top:max(8px,env(safe-area-inset-top));padding-bottom:max(10px,env(safe-area-inset-bottom))}
+ #diamondPremiumMain[data-call-active="true"] .diamond-royce-character{height:min(39dvh,calc((100vw - 28px)*1.5))}
+ #diamondPremiumMain[data-call-active="true"] .diamond-royce-call-timer{margin-top:8px;font-size:26px}
+ #diamondPremiumMain[data-call-active="true"] .diamond-royce-call-status{margin:4px 0}
+ #diamondPremiumMain[data-call-active="true"] .diamond-royce-call-toolbar{padding-top:4px}
+}
+
+/* Theme-aware contrast while keeping the same timer location and typography. */
+html[data-theme="light"] #diamondPremiumMain[data-call-active="true"] .diamond-royce-call-timer{color:#245c80}
+@media(prefers-reduced-transparency:reduce){
+ #diamondPremiumMain[data-call-active="true"]{backdrop-filter:none;-webkit-backdrop-filter:none}
+}
+
+.royes-motion-optin{margin:4px auto 10px;display:block;border:1px solid rgba(222,193,139,.55);border-radius:12px;color:var(--text);background:transparent;padding:8px 12px;font:inherit}.royes-motion-optin[hidden]{display:none!important}.royes-motion-optin:focus-visible{outline:2px solid currentColor;outline-offset:3px}
+
+/* Explicit grounded-foot demonstration only; return to the approved normal
+   conversation opacity after the bounded action. No layout/size changes. */
+@media(max-width:999px){
+ .royes-approved-background[data-grounded-action="true"] canvas{opacity:.94}
+}
+
+/* Keep the profile preview and its Call control inside the viewport. A
+   definite, bounded track defeats the intrinsic canvas minimum that clipped
+   the seated character on tablet and laptop. Calls and chat layout are untouched. */
+#diamondPremiumMain[data-profile-open="true"] .royes-approved-panel .diamond-royce-scene{
+ height:min(420px,52dvh,calc((100vw - 62px)*1.5));min-height:0;
+ grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr);
+}
+#diamondPremiumMain[data-profile-open="true"] .royes-approved-stage{
+ min-width:0;min-height:0;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr);
+}
+#diamondPremiumMain[data-profile-open="true"] .royes-approved-stage canvas{
+ display:block;max-width:100%;max-height:100%;width:auto;height:100%;object-fit:contain;
+}
+/* Short portrait phones reserve the existing privacy notice and Call button. */
+@media(max-width:430px) and (max-height:800px){
+ #diamondPremiumMain[data-profile-open="true"] .royes-approved-panel .diamond-royce-scene{
+  height:min(420px,52dvh,max(120px,calc(100dvh - 440px)),calc((100vw - 62px)*1.5));
+ }
+}
+/* A compact-height laptop still needs room for the unchanged call disclosure. */
+@media(min-width:431px) and (min-height:541px) and (max-height:820px){
+ #diamondPremiumMain[data-profile-open="true"] .royes-approved-panel .diamond-royce-scene{
+  height:min(420px,52dvh,max(120px,calc(100dvh - 410px)),calc((100vw - 62px)*1.5));
+ }
+}
+
+/* Verified ROYES Premium conversation only: a continuous, quiet glass workspace.
+   Never alter layout, the approved avatar sizing, composer geometry, call surfaces,
+   authentication/permission dialogs, or the underlying Premium entitlement. */
+body[data-premium-character="royes"]:not([data-premium-call-active="true"]){
+ background-color:var(--bg);
+ background-image:radial-gradient(ellipse at 86% 16%,rgba(216,183,126,.025),transparent 54%),
+  linear-gradient(115deg,rgba(255,255,255,.008),transparent 48%);
+ --royes-glass-rail:rgba(16,15,14,.48);
+ --royes-glass-mobile-rail:rgba(16,15,14,.94);
+ --royes-glass-control:rgba(216,183,126,.045);
+ --royes-glass-hover:rgba(216,183,126,.105);
+ --royes-glass-divider:rgba(216,183,126,.17);
+}
+html[data-theme="light"] body[data-premium-character="royes"]:not([data-premium-call-active="true"]){
+ background-image:radial-gradient(ellipse at 86% 16%,rgba(118,87,38,.045),transparent 54%);
+ --royes-glass-rail:rgba(233,226,218,.42);
+ --royes-glass-mobile-rail:rgba(244,240,235,.95);
+ --royes-glass-control:rgba(118,87,38,.035);
+ --royes-glass-hover:rgba(118,87,38,.09);
+ --royes-glass-divider:rgba(118,87,38,.16);
+}
+body[data-premium-character="royes"]:not([data-premium-call-active="true"]) .app,
+body[data-premium-character="royes"]:not([data-premium-call-active="true"]) .app>.main,
+body[data-premium-character="royes"]:not([data-premium-call-active="true"]) .main>#center,
+body[data-premium-character="royes"]:not([data-premium-call-active="true"]) #center>.messages{
+ background:transparent;
+}
+body[data-premium-character="royes"]:not([data-premium-call-active="true"]) .app>.sidebar{
+ background:var(--royes-glass-rail);
+ border-right-color:var(--royes-glass-divider);
+ -webkit-backdrop-filter:blur(12px);
+ backdrop-filter:blur(12px);
+}
+body[data-premium-character="royes"]:not([data-premium-call-active="true"]) .sidebar>.profile{
+ border-top-color:var(--royes-glass-divider);
+ background:transparent;
+}
+body[data-premium-character="royes"]:not([data-premium-call-active="true"]) .sidebar .sidebar-scroll>.new,
+body[data-premium-character="royes"]:not([data-premium-call-active="true"]) #center .suggestions button{
+ background:var(--royes-glass-control)!important;
+ border-color:var(--royes-glass-divider)!important;
+ color:var(--text);
+}
+body[data-premium-character="royes"]:not([data-premium-call-active="true"]) #center .welcome p{
+ color:var(--text);
+}
+body[data-premium-character="royes"]:not([data-premium-call-active="true"]) .sidebar .nav button:hover,
+body[data-premium-character="royes"]:not([data-premium-call-active="true"]) .sidebar .history button:hover,
+body[data-premium-character="royes"]:not([data-premium-call-active="true"]) .sidebar .history button.active{
+ background:var(--royes-glass-hover)!important;
+}
+@media(max-width:720px){
+ /* The open mobile rail lies over the avatar/transcript. Its stronger tint
+    keeps menu text readable even over the brightest background. */
+ body[data-premium-character="royes"]:not([data-premium-call-active="true"]) .app>.sidebar{
+  background:var(--royes-glass-mobile-rail);
+ }
+}
+@media(prefers-reduced-transparency:reduce),(forced-colors:active){
+ body[data-premium-character="royes"]:not([data-premium-call-active="true"]){
+  background-image:none;
+  --royes-glass-rail:var(--panel);
+  --royes-glass-mobile-rail:var(--panel);
+  --royes-glass-control:var(--panel);
+  --royes-glass-hover:var(--panel);
+  --royes-glass-divider:var(--line);
+ }
+ body[data-premium-character="royes"]:not([data-premium-call-active="true"]) .app>.sidebar{
+  -webkit-backdrop-filter:none;
+  backdrop-filter:none;
  }
 }
