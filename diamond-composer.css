@@ -34,3 +34,60 @@
 [data-diamond-composer-plus] .diamond-composer-plus-menu{left:0;right:auto}
 [data-diamond-composer-plus][hidden],[data-diamond-composer-plus] .diamond-composer-plus-launcher[hidden]{display:none!important}
 @media(pointer:coarse){[data-diamond-composer-plus] .diamond-composer-plus-launcher{width:44px;height:44px}}
+
+/* Standalone Chat opt-in; animated-diamond and attachment options use the same optical surface.
+   Top layer samples the conversation instead of the nested composer backdrop.
+   Keep composer, menu measure, controls and normal host defaults unchanged. */
+body :is(#diamondComposerHost #sendMenu[data-diamond-glass-menu],#plusMenu[data-diamond-glass-menu]){
+ --diamond-optical-background:rgba(24,21,18,.28);
+ --diamond-optical-filter:blur(22px) saturate(108%) brightness(.50);
+ --diamond-optical-text:#f5f6f8;
+ background:linear-gradient(135deg,rgba(255,255,255,.07),transparent 50%),var(--diamond-optical-background)!important;
+ backdrop-filter:var(--diamond-optical-filter)!important;-webkit-backdrop-filter:var(--diamond-optical-filter)!important;
+ color:var(--diamond-optical-text)!important;
+}
+body[data-premium-character="royes"] :is(#diamondComposerHost #sendMenu[data-diamond-glass-menu],#plusMenu[data-diamond-glass-menu]){
+ --diamond-optical-background:rgba(18,20,22,.22);
+ --diamond-optical-filter:blur(22px) saturate(108%) brightness(.48);
+}
+html[data-theme="light"] body :is(#diamondComposerHost #sendMenu[data-diamond-glass-menu],#plusMenu[data-diamond-glass-menu]){
+ --diamond-optical-background:rgba(244,240,235,.32);
+ --diamond-optical-filter:blur(22px) saturate(104%) contrast(.35) brightness(1.40);
+ --diamond-optical-text:#18212a;
+}
+html[data-theme="light"] body[data-premium-character="royes"] :is(#diamondComposerHost #sendMenu[data-diamond-glass-menu],#plusMenu[data-diamond-glass-menu]){--diamond-optical-background:rgba(246,249,252,.30)}
+body :is(#diamondComposerHost #sendMenu[data-diamond-glass-menu],#plusMenu[data-diamond-glass-menu]) :is(button,strong,small){
+ color:var(--diamond-optical-text)!important;
+ text-shadow:0 1px 2px rgba(0,0,0,.45);
+}
+html[data-theme="light"] body :is(#diamondComposerHost #sendMenu[data-diamond-glass-menu],#plusMenu[data-diamond-glass-menu]) :is(button,strong,small){text-shadow:0 1px 2px rgba(255,255,255,.7)}
+body :is(#diamondComposerHost #sendMenu[data-diamond-glass-menu],#plusMenu[data-diamond-glass-menu]) small{opacity:1!important}
+/* Native fixed coordinates mirror the original absolute menu anchor. */
+body #diamondComposerHost #sendMenu[data-diamond-optical-layer]:popover-open{
+ position:fixed!important;inset:auto var(--diamond-option-right,0px) var(--diamond-option-bottom,8px) auto!important;margin:0!important;
+}
+body :is(#diamondComposerHost #sendMenu,#plusMenu)[data-diamond-optical-layer]::backdrop{background:transparent;pointer-events:none}
+body #plusMenu[data-diamond-optical-layer]:popover-open{position:fixed!important;inset:auto auto var(--diamond-plus-bottom,46px) var(--diamond-plus-left,0px)!important;margin:0!important}
+body #plusMenu[data-diamond-glass-menu][hidden]{display:none!important}
+body :is(#diamondComposerHost #sendMenu[data-diamond-glass-menu],#plusMenu[data-diamond-glass-menu]):not([data-diamond-optical-layer]){
+ /* Older engines without popover support retain the original anchored menu;
+    a stronger translucent tint protects readability if clipping limits blur. */
+ --diamond-optical-background:rgba(24,21,18,.68);
+}
+html[data-theme="light"] body :is(#diamondComposerHost #sendMenu[data-diamond-glass-menu],#plusMenu[data-diamond-glass-menu]):not([data-diamond-optical-layer]){--diamond-optical-background:rgba(246,249,252,.70)}
+@media(prefers-reduced-transparency:reduce),(prefers-contrast:more),(forced-colors:active){
+ body :is(#diamondComposerHost #sendMenu[data-diamond-glass-menu],#plusMenu[data-diamond-glass-menu]){
+  background:#202427!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
+ }
+ html[data-theme="light"] body :is(#diamondComposerHost #sendMenu[data-diamond-glass-menu],#plusMenu[data-diamond-glass-menu]){background:#edf1f4!important}
+ body :is(#diamondComposerHost #sendMenu[data-diamond-glass-menu],#plusMenu[data-diamond-glass-menu]) :is(button,strong,small){text-shadow:none}
+}
+@media(forced-colors:active){
+ body :is(#diamondComposerHost #sendMenu[data-diamond-glass-menu],#plusMenu[data-diamond-glass-menu]),html[data-theme="light"] body :is(#diamondComposerHost #sendMenu[data-diamond-glass-menu],#plusMenu[data-diamond-glass-menu]){background:Canvas!important;color:CanvasText!important;border-color:CanvasText!important}
+ body :is(#diamondComposerHost #sendMenu[data-diamond-glass-menu],#plusMenu[data-diamond-glass-menu]) :is(button,strong,small){color:CanvasText!important}
+}
+
+/* Keep keyboard focus visible on attachment actions without the bright white inherited rectangle. */
+body #plusMenu[data-diamond-glass-menu] button:focus-visible{outline:2px solid rgba(198,161,107,.84)!important;outline-offset:-2px!important;background:rgba(198,161,107,.10)!important}
+html[data-theme="light"] body #plusMenu[data-diamond-glass-menu] button:focus-visible{outline-color:rgba(134,102,62,.93)!important;background:rgba(134,102,62,.10)!important}
+@media(forced-colors:active){body #plusMenu[data-diamond-glass-menu] button:focus-visible,html[data-theme="light"] body #plusMenu[data-diamond-glass-menu] button:focus-visible{outline:2px solid Highlight!important;background:Canvas!important;forced-color-adjust:auto}}

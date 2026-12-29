@@ -178,10 +178,17 @@ button.landing-support-link{text-shadow:var(--diamond-glass-text-shadow)!importa
   --diamond-glass-button-surface:linear-gradient(155deg,rgb(255 255 255 / 5%),transparent 65%);
   --diamond-glass-button-hover:linear-gradient(155deg,rgb(216 183 126 / 12%),rgb(216 183 126 / 3%));
   --diamond-glass-button-selected:linear-gradient(155deg,rgb(216 183 126 / 20%),rgb(216 183 126 / 5%));
-  --diamond-glass-button-edge:inset 0 0 0 1px color-mix(in srgb,currentColor 26%,transparent);
+  --diamond-control-edge:rgba(184,152,93,.22);
+  --diamond-control-rim:rgba(184,152,93,.18);
+  --diamond-control-focus:#97733a;
+  --diamond-glass-button-edge:inset 0 0 0 1px var(--diamond-control-rim);
 }
+:where(html[data-theme="dark"],html[data-color-theme="dark"],html[data-theme="night"]){--diamond-control-focus:#c7a66d}
 :where(html[data-theme="light"],html[data-theme="white"],html[data-theme="day"],html[data-color-theme="light"]){
   --diamond-glass-button-surface:linear-gradient(155deg,rgb(255 255 255 / 22%),transparent 65%);
+  --diamond-control-edge:rgba(135,102,51,.22);
+  --diamond-control-rim:rgba(135,102,51,.14);
+  --diamond-control-focus:#876629;
 }
 :is(button,input[type="button"],input[type="submit"],a.primary-button,a.button,a.btn,[data-diamond-glass-button]):not(:is([data-diamond-glass-optout],[role="switch"],[role="menuitem"],[role="menuitemcheckbox"],[role="menuitemradio"],[role="tab"],[aria-pressed],.provider-grid button,.account-provider-row button,.oauth-provider,.google-button,.apple-button,.danger,.destructive,.warning,.error,[class*="danger"],[class*="destructive"],[class*="warning"],[class*="hangup"],[class*="hang-up"],[class*="end-call"],.nav button,.history button,.send-menu button,.plus-menu button,.mode-menu button,[data-diamondchat-logo-slot],.gem,.icon-button,.text-button,.sidebar-hide,.diamond-wake-button,button:has(>svg:only-child),button:has(>img:only-child),.browser-menu button,.browser-tab-context button,[role="menu"] button,.menu button,.crawler-tools button,button[id*="hangup" i],button[id*="hang-up" i],button[id*="endcall" i],button[id*="end-call" i],button[id*="delete" i],button[id*="signout" i],button[class*="oauth" i],button[class*="google" i],button[class*="apple" i])){
   background-color:transparent!important;
@@ -190,10 +197,10 @@ button.landing-support-link{text-shadow:var(--diamond-glass-text-shadow)!importa
 }
 :is(button,input[type="button"],input[type="submit"],a.primary-button,a.button,a.btn,[data-diamond-glass-button]):not(:is([data-diamond-glass-optout],[role="switch"],[role^="menuitem"],[role="tab"],[aria-pressed],.provider-grid button,.account-provider-row button,.oauth-provider,.google-button,.apple-button,.danger,.destructive,.warning,.error,[class*="danger"],[class*="destructive"],[class*="warning"],[class*="hangup"],[class*="hang-up"],[class*="end-call"],.nav button,.history button,.send-menu button,.plus-menu button,.mode-menu button,[data-diamondchat-logo-slot],.gem,.icon-button,.text-button,.sidebar-hide,.diamond-wake-button,button:has(>svg:only-child),button:has(>img:only-child),.browser-menu button,.browser-tab-context button,[role="menu"] button,.menu button,.crawler-tools button,button[id*="hangup" i],button[id*="hang-up" i],button[id*="endcall" i],button[id*="end-call" i],button[id*="delete" i],button[id*="signout" i],button[class*="oauth" i],button[class*="google" i],button[class*="apple" i])):is(:hover,:focus-visible):not(:disabled,[aria-disabled="true"]){background-image:var(--diamond-glass-button-hover)!important}
 :is(button,a.primary-button,a.button,a.btn,[data-diamond-glass-button]):not(:is([data-diamond-glass-optout],[role="switch"],[role^="menuitem"],[role="tab"],[aria-pressed],.provider-grid button,.account-provider-row button,.danger,.destructive,.warning,.error,[class*="danger"],[class*="destructive"],[class*="warning"],[class*="hangup"],[class*="hang-up"],[class*="end-call"],.nav button,.history button,.send-menu button,.plus-menu button,.mode-menu button,[data-diamondchat-logo-slot],.gem,.icon-button,.text-button,.sidebar-hide,.diamond-wake-button,button:has(>svg:only-child),button:has(>img:only-child),.browser-menu button,.browser-tab-context button,[role="menu"] button,.menu button,.crawler-tools button,button[id*="hangup" i],button[id*="hang-up" i],button[id*="endcall" i],button[id*="end-call" i],button[id*="delete" i],button[id*="signout" i],button[class*="oauth" i],button[class*="google" i],button[class*="apple" i])):is(.active,.selected,[aria-selected="true"],[aria-expanded="true"]){background-image:var(--diamond-glass-button-selected)!important}
-:where(button,input[type="button"],input[type="submit"],a.primary-button,a.button,a.btn,[data-diamond-glass-button]):focus-visible{outline:2px solid currentColor;outline-offset:2px}
+:where(button,input[type="button"],input[type="submit"],a.primary-button,a.button,a.btn,[data-diamond-glass-button]):focus-visible{outline:2px solid var(--diamond-control-focus);outline-offset:2px}
 /* Existing solid-fill foregrounds which need contrast after conversion. */
 :where(.auth-actions) button:not(.secondary,.danger,.destructive,[data-diamond-glass-optout]){color:var(--text,inherit)!important}
-.filters button:is(.active,:hover){color:inherit!important;border-color:currentColor!important}
+.filters button:is(.active,:hover){color:inherit!important;border-color:var(--diamond-control-focus)!important}
 .empty-state .primary-button{color:#2d739f!important}
 @media(forced-colors:active){:where(button,input[type="button"],input[type="submit"],a.primary-button,a.button,a.btn,[data-diamond-glass-button]){forced-color-adjust:auto}}
 
@@ -205,3 +212,30 @@ summary::-webkit-details-marker{display:none}
 summary::marker{content:""}
 select:not([multiple]):is(:not([size]),[size="1"]){appearance:none;-webkit-appearance:none;-moz-appearance:none}
 :where([data-diamond-disclosure-chevron],.dropdown-chevron,.disclosure-chevron,.dropdown-arrow,.disclosure-arrow,.select-chevron,.select-arrow,.workspace-switcher > .chevron){display:none!important}
+
+/* Native control chrome fallback. Zero-specificity styling changes only
+   untreated browser edges, preserving authored zero borders, selected gold,
+   provider branding, danger colors, and existing control geometry. */
+@layer diamond-native-baseline{
+ :where(button:not([data-diamond-glass-optout]),input:not([type="checkbox"],[type="radio"],[type="range"],[type="color"],[type="file"],[type="hidden"],[data-diamond-glass-optout]),select,textarea,fieldset,dialog){
+  border-color:var(--diamond-control-edge);
+  border-style:solid;
+ }
+}
+:where(button,input,select,textarea,summary,a.primary-button,a.button,a.btn,[data-diamond-glass-button]):focus-visible{
+ outline:2px solid var(--diamond-control-focus);outline-offset:2px;
+}
+/* Roblox's generated connection dialog contains native, otherwise unstyled
+   buttons and fields. No pairing, approval, ZIP or layout behavior changes. */
+#diamondStudioBridge :is(button,input:not([type="checkbox"],[type="radio"]),select,textarea){
+ border-color:var(--diamond-control-edge);border-style:solid;
+ color:inherit;background-color:transparent;
+}
+#diamondStudioBridge :is(button,input,select,textarea):focus-visible{
+ outline:2px solid var(--diamond-control-focus);outline-offset:2px;
+}
+@media(forced-colors:active){
+ :where(button,input,select,textarea,summary,a.primary-button,a.button,a.btn,[data-diamond-glass-button]):focus-visible,#diamondStudioBridge :is(button,input,select,textarea):focus-visible{
+  outline-color:Highlight;forced-color-adjust:auto;
+ }
+}

@@ -1,0 +1,17 @@
+/* Version 1 integration contract: include in the app's approved CSS; place the
+ * decorative layer as the first child of a dedicated isolated root. No UI overlay.
+ * Existing per-site themes, layout and input handling stay authoritative. */
+[data-diamond-celebration-root]{isolation:isolate}
+.diamond-celebration-layer{display:none;position:fixed;inset:0;z-index:-1;pointer-events:none;overflow:hidden;background-repeat:no-repeat;background-position:center;background-size:cover}
+:root[data-diamond-celebration="haitian-flag-day"] .diamond-celebration-layer{display:block;opacity:.11;background-image:linear-gradient(110deg,rgba(0,0,0,.35),rgba(0,0,0,.15)),url("./assets/editorial/haitian-flag-day.png");background-size:cover,contain}
+:root[data-diamond-celebration="christmas"] .diamond-celebration-layer{display:block;opacity:.13;background-image:radial-gradient(ellipse at 12% 16%,rgba(44,114,76,.72),transparent 46%),radial-gradient(ellipse at 90% 28%,rgba(166,42,51,.6),transparent 43%),radial-gradient(circle at 50% 12%,rgba(212,189,144,.65),transparent 30%);background-size:cover}
+:root[data-theme="light"][data-diamond-celebration="haitian-flag-day"] .diamond-celebration-layer{opacity:.055}
+:root[data-theme="light"][data-diamond-celebration="christmas"] .diamond-celebration-layer{opacity:.08}
+@media(forced-colors:active){.diamond-celebration-layer{display:none!important}}
+@media(prefers-reduced-motion:reduce){.diamond-celebration-layer{animation:none!important;transition:none!important}}
+
+/* Chat: decoration is confined to the non-conversation welcome shell; it leaves all secure panels, profile and call surfaces untouched. */
+body:has(dialog[open],#panel:not([hidden]),#accountPanel:not([hidden]),#diamondPremiumMain[data-profile-open="true"],#diamondPremiumMain[data-call-active="true"]) #welcome .diamond-celebration-layer{display:none!important}
+#panel .diamond-celebration-field{display:flex;align-items:center;gap:.65rem;cursor:pointer}#panel .diamond-celebration-field input{width:1rem;height:1rem;margin:0;flex:none;padding:0;accent-color:#bfa575}
+#panel .diamond-celebration-field input:focus-visible{outline:2px solid currentColor;outline-offset:3px}
+#panel [data-diamond-celebration-status]{font-size:.75rem;color:inherit;margin:0 0 .8rem}

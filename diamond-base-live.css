@@ -1,0 +1,13 @@
+/* Default member foreground Live voice. No Premium layout changes. */
+#diamondBaseLiveHost{flex:0 0 42px;align-self:flex-end}
+#diamondBaseLiveHost[hidden]{display:none!important}
+.diamond-base-live-launch{appearance:none;border:0;border-radius:50%;background:rgba(177,155,117,.14);color:inherit;display:grid;place-items:center;width:42px;height:42px;padding:0;cursor:pointer;touch-action:manipulation}
+.diamond-base-live-launch:focus-visible{outline:2px solid var(--gold,#d8b77e);outline-offset:2px}
+.diamond-base-live-launch[hidden],.diamond-base-live-dialog [hidden]{display:none!important}
+.diamond-base-live-dialog{width:min(420px,calc(100vw - 32px));max-height:calc(100dvh - 32px);box-sizing:border-box;border-radius:24px;border:1px solid rgba(177,155,117,.3);padding:22px;background:var(--panel,#171514);color:var(--text,#eee);box-shadow:0 12px 40px #0008}
+.diamond-base-live-dialog::backdrop{background:#0007}
+.diamond-base-live-dialog h2{margin:0 0 12px;font-size:22px}
+.diamond-base-live-dialog p{font-size:13px;line-height:1.5}
+.diamond-base-live-controls{display:flex;flex-wrap:wrap;gap:8px}
+.diamond-base-live-controls button{border:1px solid #9a846b55;border-radius:12px;background:#9a846b22;padding:10px 12px;color:inherit;cursor:pointer;font:inherit}
+.diamond-base-live-controls button:disabled{opacity:.5;cursor:not-allowed}

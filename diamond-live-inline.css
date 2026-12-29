@@ -1,0 +1,132 @@
+/* Inline active voice uses the same composer geometry and Premium glass. */
+#diamondInlineLiveHost{display:none;flex:1 1 0;min-width:0}
+body[data-premium-inline-voice="true"] #diamondInlineLiveHost{display:flex;flex:0 0 98px;position:relative}
+body[data-premium-inline-voice="true"] .composer-row>:is(#diamondLiveVoice,#diamondComposerHost){display:none!important}
+body[data-premium-inline-voice="true"] .composer-row{align-items:flex-end}
+body[data-premium-inline-voice="true"] .composer{border-color:rgba(218,187,126,.36)}
+.diamond-live-inline{display:flex;align-items:center;gap:10px;min-width:0;width:100%;min-height:44px;position:relative}
+.diamond-live-inline[hidden],.diamond-live-privacy[hidden]{display:none!important}
+.diamond-live-label{flex:1 1 auto;min-width:0;font-size:clamp(12px,3.5vw,14px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--text)}
+.diamond-live-icon{display:grid;place-items:center;flex:0 0 42px;width:42px;height:42px;padding:0;border:0;background:rgba(215,180,118,.09);border-radius:50%;color:var(--text);font:300 28px/1 system-ui;cursor:pointer}
+.diamond-live-icon svg{width:21px;height:21px}.diamond-live-muted{display:none}
+.diamond-live-icon[aria-pressed=true] .diamond-live-muted{display:block}
+.diamond-live-icon:disabled{opacity:.42;cursor:default}.diamond-live-icon:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.diamond-live-end{width:46px;flex-basis:46px;height:46px;background:rgba(215,180,118,.16);color:var(--gold)}
+/* The champagne smoke fills the WHOLE capsule behind its controls. */
+body[data-premium-inline-voice=true] .composer{isolation:isolate}
+body[data-premium-inline-voice=true] .composer>.composer-row,body[data-premium-inline-voice=true] .composer>.attachment-preview,body[data-premium-inline-voice=true] .composer>.composer-meta,body[data-premium-inline-voice=true] .composer>.diamond-voice-status{position:relative;z-index:1}
+.composer>.diamond-live-smoke{position:absolute;inset:1px;border-radius:inherit;overflow:hidden;pointer-events:none;z-index:0;background:linear-gradient(100deg,rgba(205,166,108,.13),rgba(248,217,169,.055) 48%,rgba(205,166,108,.17));isolation:isolate}
+.composer>.diamond-live-smoke[hidden]{display:none!important}
+.diamond-live-smoke i{position:absolute;inset:-50% -28%;background:radial-gradient(ellipse at 24% 50%,rgba(255,237,194,.37),transparent 35%),radial-gradient(ellipse at 64% 55%,rgba(218,170,104,.34),transparent 44%),radial-gradient(ellipse at 92% 35%,rgba(250,216,151,.26),transparent 34%);filter:blur(13px);opacity:.48;animation:diamond-smoke-drift 9s linear infinite;transform-origin:center}
+.diamond-live-smoke i:nth-child(2){background:radial-gradient(ellipse at 38% 52%,rgba(254,236,198,.44),transparent 42%),radial-gradient(ellipse at 76% 42%,rgba(186,137,77,.3),transparent 35%);animation-duration:13s;animation-direction:reverse;opacity:.38}
+.diamond-live-smoke i:nth-child(3){background:radial-gradient(ellipse at 12% 45%,rgba(241,203,149,.25),transparent 32%),radial-gradient(ellipse at 56% 66%,rgba(254,245,218,.3),transparent 35%),radial-gradient(ellipse at 88% 25%,rgba(215,172,115,.33),transparent 39%);animation-duration:11s;opacity:.38}
+.composer[data-live-voice-phase=listening] .diamond-live-smoke i{animation-duration:6s;opacity:.66}
+.composer:is([data-live-voice-phase=thinking],[data-live-voice-phase=preparing-voice]) .diamond-live-smoke i{animation-duration:4.5s;opacity:.76}
+.composer[data-live-voice-phase=speaking] .diamond-live-smoke i{animation-duration:3s;opacity:.82}
+.composer[data-live-voice-muted=true] .diamond-live-smoke i,.composer:is([data-live-voice-phase=idle],[data-live-voice-phase=paused],[data-live-voice-phase=voice-offline],[data-live-voice-phase=playback-blocked]) .diamond-live-smoke i{animation-play-state:paused;opacity:.33}
+@keyframes diamond-smoke-drift{0%,100%{transform:translateX(-8%) translateY(-4%) scale(1.03)}25%{transform:translateX(3%) translateY(5%) scale(1.1)}50%{transform:translateX(8%) translateY(-2%) scale(1.03)}75%{transform:translateX(-3%) translateY(-5%) scale(1.1)}}
+html[data-diamond-animation-effects=off] .diamond-live-smoke i{animation:none!important}
+@media(prefers-reduced-motion:reduce){.diamond-live-smoke i{animation:none!important}}
+html[data-theme=light] .composer>.diamond-live-smoke{background:linear-gradient(100deg,rgba(193,142,77,.13),rgba(244,208,148,.08),rgba(176,130,77,.13))}
+@media(forced-colors:active){.composer>.diamond-live-smoke{display:none!important}}
+.diamond-live-privacy{font-size:10px;color:var(--muted);margin:3px 4px 0;line-height:1.3}
+.diamond-live-privacy p{max-height:min(22dvh,130px);overflow:auto;margin:5px 0}
+@media(max-width:720px){body[data-premium-inline-voice="true"] #diamondInlineLiveHost{flex-basis:91px}.diamond-live-inline{gap:7px}.diamond-live-icon,.diamond-live-end{width:42px;flex-basis:42px;height:42px}}
+@media(forced-colors:active){.diamond-live-icon{border:1px solid ButtonText}}
+body[data-premium-inline-voice=true] .diamond-voice-status{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* A mobile navigation drawer may cover the composer; keep the SAME live
+   controller's recovery/mute/end available, without ending on drawer open. */
+.diamond-live-sidebar{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:4px;margin:3px 0 10px;padding:5px;border:1px solid rgba(216,183,126,.25);border-radius:14px;color:var(--text);background:rgba(216,183,126,.08)}
+.diamond-live-sidebar[hidden]{display:none!important}
+.diamond-live-sidebar-status{min-width:0;font-size:11px;line-height:1.25;overflow-wrap:anywhere}
+.diamond-live-sidebar button{min-width:44px;min-height:44px;border:0;border-radius:20px;background:rgba(216,183,126,.12);color:var(--text);font:inherit;padding:5px;cursor:pointer}
+.diamond-live-sidebar button:disabled{opacity:.5}
+.diamond-live-sidebar-end{font-size:24px!important;line-height:1;color:var(--gold)!important}
+.diamond-live-sidebar button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+/* Dedicated phone presentation never uses the inline champagne animation. */
+#diamondLiveVoice[hidden]{display:none!important}
+.diamond-menu-live[hidden],.diamond-menu-call[hidden]{display:none!important}
+#send.diamond-call-ongoing{outline:2px solid #e6c88e!important;outline-offset:3px;box-shadow:0 0 14px rgba(226,193,135,.55)!important}
+#send.diamond-call-ongoing::after{content:"";position:absolute;right:1px;top:1px;width:9px;height:9px;background:#f3d69a;border-radius:50%;border:1px solid #624626}
+#send.diamond-call-ongoing{position:relative;isolation:isolate}
+/* Keep the same GIF above the circular status decoration, including WebKit compositing. */
+#send.diamond-call-ongoing>img{display:block!important;visibility:visible!important;opacity:1!important;z-index:1}
+#send.diamond-call-ongoing::after{z-index:2;pointer-events:none}
+body[data-premium-phone-minimized=true] .diamond-voice-status{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#diamondPremiumMain[data-call-active=true]{background:linear-gradient(155deg,#100e0c 0%,#272015 38%,#473626 70%,#17110d 100%);color:#fff5e6;backdrop-filter:none;-webkit-backdrop-filter:none}
+html[data-theme=light] #diamondPremiumMain[data-call-active=true]{background:linear-gradient(160deg,#f5ead6,#e8d3b5 45%,#cfaa80 75%,#b88e64);color:#271808}
+#diamondPremiumMain[data-call-active=true] .premium-profile-heading{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;width:100%;padding:0;border:0;background:transparent}
+#diamondPremiumMain[data-call-active=true] .premium-profile-heading p{display:none}
+#diamondPremiumMain[data-call-active=true] .premium-profile-heading h2{font:600 clamp(16px,2.7vw,24px)/1.2 system-ui;margin:0}
+#diamondPremiumMain[data-call-active=true] #premiumProfileAvatar{width:clamp(64px,14dvh,104px);height:clamp(64px,14dvh,104px);border-radius:50%;border:0;outline:none;background:rgba(255,255,255,.10);display:grid;place-items:center;flex:none}
+#diamondPremiumMain[data-call-active=true] #premiumProfileAvatar :is(img,canvas){width:100%;height:100%;object-fit:cover;border-radius:50%}
+#diamondPremiumMain[data-call-active=true] .diamond-royce-character{display:none!important}
+.diamond-call-minimize{position:absolute;top:max(14px,env(safe-area-inset-top));left:max(14px,env(safe-area-inset-left));width:44px;height:44px;border:0;border-radius:50%;background:rgba(255,255,255,.12);color:inherit;font:28px/1 system-ui;cursor:pointer}
+#diamondPremiumMain[data-call-active=true] .diamond-royce-call{width:min(480px,100%);flex:1;min-height:0}
+#diamondPremiumMain[data-call-active=true] .diamond-royce-call-timer{margin:clamp(24px,8dvh,108px) 0 6px;color:inherit!important;font:500 clamp(42px,9vw,72px)/1 system-ui;font-variant-numeric:tabular-nums}
+#diamondPremiumMain[data-call-active=true] .diamond-royce-call-status{max-width:100%;margin:5px 0;font-size:12px;color:inherit!important;opacity:.84;text-align:center}
+#diamondPremiumMain[data-call-active=true] .diamond-royce-call-toolbar{margin-top:auto!important;gap:8px;align-items:end;padding:8px 0 0}
+#diamondPremiumMain[data-call-active=true] .diamond-royce-phone-face{width:clamp(58px,18vw,76px);height:clamp(58px,18vw,76px);border:0;background:rgba(255,255,255,.13);color:inherit;box-shadow:none;backdrop-filter:none}
+#diamondPremiumMain[data-call-active=true] .diamond-royce-phone-end .diamond-royce-phone-face{background:#e93538;color:white;border:0}
+#diamondPremiumMain[data-call-active=true] .diamond-royce-phone-label{font:500 14px/1.3 system-ui;color:inherit}
+#diamondPremiumMain[data-call-active=true] .diamond-royce-call-privacy{display:none}
+@media(max-height:460px){#diamondPremiumMain[data-call-active=true] .diamond-royce-call-timer{margin:10px 0 4px;font-size:38px}#diamondPremiumMain[data-call-active=true] #premiumProfileAvatar{width:54px;height:54px}#diamondPremiumMain[data-call-active=true] .diamond-royce-phone-face{width:52px;height:52px}}
+@media(forced-colors:active){.diamond-call-minimize,.diamond-call-strip-mic{border:1px solid ButtonText}}
+/* The existing animated-diamond hub is the mobile control surface; leave
+   only a compact state notice in the open navigation drawer. */
+@media(max-width:720px){.diamond-live-sidebar{display:block;margin:3px 0 7px;padding:5px 8px}.diamond-live-sidebar button{display:none!important}}
+#plusButton svg{display:block;pointer-events:none}
+/* Actual selected control state, separate from the always-visible phone face. */
+#diamondPremiumMain[data-call-active=true] :is(.diamond-royce-phone-mute[aria-pressed=true],.diamond-royce-phone-speaker[data-output-selected=true]) .diamond-royce-phone-face{background:linear-gradient(145deg,rgba(255,255,255,.28),rgba(255,255,255,.16));color:inherit;box-shadow:inset 0 1px 2px rgba(255,255,255,.17);border:0;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+html[data-theme=light] #diamondPremiumMain[data-call-active=true] :is(.diamond-royce-phone-mute[aria-pressed=true],.diamond-royce-phone-speaker[data-output-selected=true]) .diamond-royce-phone-face{background:linear-gradient(145deg,rgba(255,255,255,.34),rgba(255,255,255,.21));color:inherit}
+@media(prefers-reduced-transparency:reduce){#diamondPremiumMain[data-call-active=true] :is(.diamond-royce-phone-mute,.diamond-royce-phone-speaker) .diamond-royce-phone-face{background:#3a342d;backdrop-filter:none;-webkit-backdrop-filter:none}#diamondPremiumMain[data-call-active=true] :is(.diamond-royce-phone-mute[aria-pressed=true],.diamond-royce-phone-speaker[data-output-selected=true]) .diamond-royce-phone-face{background:#645e56;backdrop-filter:none;-webkit-backdrop-filter:none}html[data-theme=light] #diamondPremiumMain[data-call-active=true] :is(.diamond-royce-phone-mute,.diamond-royce-phone-speaker) .diamond-royce-phone-face{background:#d5c2aa}html[data-theme=light] #diamondPremiumMain[data-call-active=true] :is(.diamond-royce-phone-mute[aria-pressed=true],.diamond-royce-phone-speaker[data-output-selected=true]) .diamond-royce-phone-face{background:#f1e5d5}#diamondPremiumMain[data-call-active=true] .diamond-royce-phone-end .diamond-royce-phone-face{background:#e93538;color:white}}
+@media(forced-colors:active){#diamondPremiumMain[data-call-active=true] :is(.diamond-royce-phone-mute,.diamond-royce-phone-speaker) .diamond-royce-phone-face{forced-color-adjust:none;background:Canvas;color:CanvasText;border:1px solid ButtonText}html[data-theme=light] #diamondPremiumMain[data-call-active=true] :is(.diamond-royce-phone-mute[aria-pressed=true],.diamond-royce-phone-speaker[data-output-selected=true]) .diamond-royce-phone-face,#diamondPremiumMain[data-call-active=true] :is(.diamond-royce-phone-mute[aria-pressed=true],.diamond-royce-phone-speaker[data-output-selected=true]) .diamond-royce-phone-face{background:Highlight;color:HighlightText;border:1px solid Highlight;box-shadow:none}#diamondPremiumMain[data-call-active=true] .diamond-royce-phone-end .diamond-royce-phone-face{forced-color-adjust:auto}}
+
+/* Natural live turn marker: ordinary listen/respond/playback is visual rather
+   than a stream of robotic status labels. The real state remains announced by
+   the status element and data-phase; exceptional recovery text stays visible. */
+.diamond-live-label[data-routine=true]{font-size:0;color:transparent;display:flex;align-items:center;justify-content:center;min-height:32px}
+.diamond-live-label[data-routine=true]::after{content:"";display:block;width:48px;height:25px;opacity:.72;background:linear-gradient(currentColor,currentColor) 2px center/3px 10px no-repeat,linear-gradient(currentColor,currentColor) 10px center/3px 17px no-repeat,linear-gradient(currentColor,currentColor) 18px center/3px 23px no-repeat,linear-gradient(currentColor,currentColor) 26px center/3px 16px no-repeat,linear-gradient(currentColor,currentColor) 34px center/3px 10px no-repeat,linear-gradient(currentColor,currentColor) 42px center/3px 5px no-repeat;color:var(--text);border-radius:2px}
+.diamond-live-inline[data-phase=listening] .diamond-live-label[data-routine=true]::after{animation:diamond-live-turn-pulse 1.6s ease-in-out infinite;opacity:.62}
+.diamond-live-inline[data-phase=speaking] .diamond-live-label[data-routine=true]::after{animation:diamond-live-turn-pulse .62s ease-in-out infinite;opacity:.95}
+.diamond-live-inline:is([data-phase=thinking],[data-phase=preparing-voice],[data-phase=checking-voice],[data-phase=connecting]) .diamond-live-label[data-routine=true]::after{animation:diamond-live-turn-pulse 2.2s ease-in-out infinite;opacity:.42}
+@keyframes diamond-live-turn-pulse{0%,100%{transform:scaleY(.68)}50%{transform:scaleY(1)}}
+html[data-diamond-animation-effects=off] .diamond-live-label[data-routine=true]::after{animation:none!important}
+@media(prefers-reduced-motion:reduce){.diamond-live-label[data-routine=true]::after{animation:none!important}}
+@media(forced-colors:active){.diamond-live-label[data-routine=true]::after{forced-color-adjust:none;color:CanvasText}}
+
+/* Typed and spoken turns coexist in the same original capsule; the send arrow
+   overlays reserved space within the prompt, never adds another row or width. */
+body[data-premium-inline-voice=true] .diamond-live-label{position:absolute!important;inline-size:1px!important;block-size:1px!important;min-height:0!important;padding:0!important;margin:0!important;clip-path:inset(50%);overflow:hidden;white-space:nowrap}
+body[data-premium-inline-voice=true] .diamond-live-label::after{display:none!important}
+body[data-premium-inline-voice=true] .composer-row{position:relative}
+body[data-premium-inline-voice=true] .composer[data-live-has-draft=true] #prompt{padding-right:42px!important}
+.diamond-live-send{position:absolute;right:calc(100% + 2px);bottom:0;width:38px;height:42px;display:grid;place-items:center;background:transparent;border:0;border-radius:50%;color:var(--text);cursor:pointer;z-index:3;padding:0;touch-action:manipulation}
+.diamond-live-send svg{width:23px;height:23px;pointer-events:none}.diamond-live-send[hidden]{display:none!important}.diamond-live-send:disabled{opacity:.45}.diamond-live-send:focus-visible{outline:2px solid var(--gold);outline-offset:0}
+body[data-premium-character=royes][data-premium-inline-voice=true] .composer{border-color:rgba(230,194,135,.38)!important;backdrop-filter:blur(15px);-webkit-backdrop-filter:blur(15px);background:rgba(28,24,20,.12)!important}
+/* Reference: a translucent dark upper lens and a flowing luminous lower rim.
+   All moving layers are clipped to the existing capsule; content is above it. */
+.composer>.diamond-live-smoke{inset:0;background:linear-gradient(to bottom,rgba(255,245,227,.015),rgba(195,155,96,.045) 40%,rgba(218,170,104,.24) 100%);border-radius:inherit}
+.diamond-live-smoke i{inset:25% -48% -36%;background:radial-gradient(ellipse at 25% 86%,rgba(255,230,173,.87),transparent 32%),radial-gradient(ellipse at 65% 92%,rgba(209,139,64,.72),transparent 37%),radial-gradient(ellipse at 84% 75%,rgba(255,208,130,.52),transparent 29%);filter:blur(11px);opacity:.72;animation:diamond-fluid-lens 4.8s ease-in-out infinite alternate;transform-origin:center bottom}
+.diamond-live-smoke i:nth-child(2){background:radial-gradient(ellipse at 38% 87%,rgba(255,246,215,.80),transparent 32%),radial-gradient(ellipse at 78% 96%,rgba(223,166,84,.67),transparent 36%);animation-duration:6.8s;animation-direction:alternate-reverse;opacity:.65}
+.diamond-live-smoke i:nth-child(3){background:radial-gradient(ellipse at 14% 88%,rgba(217,159,83,.72),transparent 31%),radial-gradient(ellipse at 58% 95%,rgba(255,216,149,.77),transparent 34%),radial-gradient(ellipse at 86% 78%,rgba(244,199,128,.4),transparent 28%);animation-duration:5.7s;opacity:.55}
+.composer>.diamond-live-smoke::after{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 -2px 6px rgba(255,223,164,.78),inset 0 1px 1px rgba(255,247,223,.12);background:linear-gradient(to top,rgba(255,223,164,.19),transparent 22%);pointer-events:none}
+.composer[data-live-voice-phase=listening] .diamond-live-smoke i{animation-duration:4.6s;opacity:.72}
+.composer:is([data-live-voice-phase=thinking],[data-live-voice-phase=preparing-voice]) .diamond-live-smoke i{animation-duration:3.5s;opacity:.80}
+.composer[data-live-voice-phase=speaking] .diamond-live-smoke i{animation-duration:2.6s;opacity:.88}
+.composer[data-live-voice-phase=text-entry] .diamond-live-smoke i{animation-duration:6s;opacity:.48}
+.composer[data-live-voice-muted=true] .diamond-live-smoke i,.composer:is([data-live-voice-phase=idle],[data-live-voice-phase=paused],[data-live-voice-phase=voice-offline],[data-live-voice-phase=playback-blocked]) .diamond-live-smoke i{animation-play-state:paused;opacity:.28}
+@keyframes diamond-fluid-lens{0%{transform:translateX(-17%) scaleY(.76)}50%{transform:translateX(1%) scaleY(1.06)}100%{transform:translateX(17%) scaleY(.88)}}
+html[data-theme=light] body[data-premium-character=royes][data-premium-inline-voice=true] .composer{background:rgba(255,251,242,.14)!important}
+html[data-theme=light] .composer>.diamond-live-smoke{background:linear-gradient(to bottom,transparent,rgba(175,130,69,.07) 50%,rgba(196,143,68,.20))}
+@media(prefers-reduced-transparency:reduce){body[data-premium-character=royes][data-premium-inline-voice=true] .composer{background:#29241f!important;backdrop-filter:none;-webkit-backdrop-filter:none}html[data-theme=light] body[data-premium-character=royes][data-premium-inline-voice=true] .composer{background:#e5d7c0!important}.composer>.diamond-live-smoke{display:none!important}}
+@media(forced-colors:active){body[data-premium-character=royes][data-premium-inline-voice=true] .composer{background:Canvas!important;border-color:CanvasText!important;backdrop-filter:none;-webkit-backdrop-filter:none}.diamond-live-send{color:CanvasText;border:1px solid ButtonText}}
+/* Standalone composer is one glass control, not a framed text input. Text
+   inputs can match :focus-visible after a touchscreen tap (including Safari).
+   Keep the caret/selection and the keyboard focus cue on the outer capsule. */
+body .main>.composer>.composer-row>#prompt:is(:focus,:focus-visible){outline:0 none transparent!important;outline-offset:0!important;box-shadow:none!important;-webkit-tap-highlight-color:transparent}
+body .main>.composer>.composer-row>#prompt{-webkit-tap-highlight-color:transparent}
+body .main>.composer:has(>.composer-row>#prompt:focus-visible){outline:2px solid #c6a16b;outline-offset:2px}
+html[data-theme=light] body .main>.composer:has(>.composer-row>#prompt:focus-visible){outline-color:#86663e}
+@supports not selector(:has(*)){body .main>.composer:focus-within{outline:2px solid #c6a16b;outline-offset:2px}html[data-theme=light] body .main>.composer:focus-within{outline-color:#86663e}}
+@media(forced-colors:active){body .main>.composer:has(>.composer-row>#prompt:focus-visible),html[data-theme=light] body .main>.composer:has(>.composer-row>#prompt:focus-visible){outline:2px solid Highlight;outline-offset:2px;forced-color-adjust:auto}@supports not selector(:has(*)){body .main>.composer:focus-within,html[data-theme=light] body .main>.composer:focus-within{outline:2px solid Highlight;outline-offset:2px;forced-color-adjust:auto}}}

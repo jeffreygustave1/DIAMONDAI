@@ -8,8 +8,9 @@ function pickFemaleVoice(synthesis,lang="en-US"){
  const known=voices.filter(v=>v&&String(v.lang||"").toLowerCase().split("-")[0]===language&&(knownFemale.test(String(v.name||""))||/\bfemale\b/i.test(String(v.name||""))));
  return known.find(v=>String(v.lang||"").toLowerCase()===String(lang).toLowerCase())||known[0]||null;
 }
-function apply(utterance,synthesis,lang){
+function apply(utterance,synthesis,lang,speakingRate=root.DiamondVoiceSpeed?.get()??1){
  if(!utterance)return false;
+ try{root.DiamondVoiceSpeed?.applyUtterance(utterance,speakingRate)}catch{}
  const voice=pickFemaleVoice(synthesis,lang);
  if(voice)try{utterance.voice=voice;utterance.lang=voice.lang;return true}catch{}
  return false;

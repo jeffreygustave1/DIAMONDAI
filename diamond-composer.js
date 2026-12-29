@@ -41,17 +41,48 @@ function render(container,{idPrefix="diamondComposer",ids={},allowModes=true,all
  const actionButtons=buildActions(refs.menu,container.ownerDocument,registered);
  if(!allowModes&&!allowVoice&&!allowScreen&&!allowLive&&!actionButtons.size){refs.launcher.hidden=true;container.hidden=true}const record={refs,container,allowModes,allowVoice,allowScreen,allowLive,liveContext:liveContext===true,custom,actionButtons};instances.set(container,record);return record;
 }
-function mount({container,draft,idPrefix,ids,allowModes=true,allowVoice=true,allowScreen=true,allowLive=allowScreen,liveContext=false,selectedLabel,selectedDescription,status,onStatus=()=>{},onSend=()=>{},onScreenShare,onStopScreenShare,onMode=()=>{},isMember=()=>false,canSend=()=>true,stopWake=()=>{},variant="assistant",brandLogo=logo,menuLabel,actions=[],hostActions=[],onAction,isActionAllowed,keyboardSend=true}){
+function mount({container,draft,idPrefix,ids,allowModes=true,allowVoice=true,allowScreen=true,allowLive=allowScreen,liveContext=false,selectedLabel,selectedDescription,status,onStatus=()=>{},onSend=()=>{},onScreenShare,onStopScreenShare,onMode=()=>{},isMember=()=>false,canSend=()=>true,stopWake=()=>{},variant="assistant",brandLogo=logo,menuLabel,actions=[],hostActions=[],onAction,isActionAllowed,keyboardSend=true,opticalGlassMenu=false}){
  if(typeof onScreenShare!=="function"||typeof onStopScreenShare!=="function"){allowScreen=false;allowLive=false}const rec=render(container,{idPrefix,ids,allowModes,allowVoice,allowScreen,allowLive,liveContext,selectedLabel,selectedDescription,variant,brandLogo,menuLabel,actions,hostActions}),refs=rec.refs;if(rec.controller)return rec.controller;
  if(!status){status=container.ownerDocument.createElement("p");status.className="diamond-composer-status";status.setAttribute("role","status");status.setAttribute("aria-live","polite");container.after(status)}
  const note=text=>{status.textContent=text;onStatus(text)};
  let mode="auto",screen={active:false,live:false};const copy=Object.fromEntries(Object.entries(modes).map(([k,v])=>[k,[...v]]));const member=()=>isMember()===true;
+ // A backdrop-filter on the outer composer is a CSS backdrop root. An
+ // ordinary nested popover cannot sample the conversation behind that root.
+ // Native top layer keeps the menu in the same DOM, preserving handlers and
+ // ARIA, while sampling the real workspace. This host opt-in affects no other
+ // shared composer. Preserve the existing right-aligned, 8px-gap geometry.
+ const glassMenu=opticalGlassMenu===true;
+ if(glassMenu)refs.menu.dataset.diamondGlassMenu="true";
+ let layered=false;
+ function opticalPosition(){
+  if(!layered)return;
+  const r=container.getBoundingClientRect(),v=container.ownerDocument.documentElement;
+  refs.menu.style.setProperty("--diamond-option-right",Math.max(0,v.clientWidth-r.right)+"px");
+  refs.menu.style.setProperty("--diamond-option-bottom",Math.max(0,v.clientHeight-r.top+8)+"px");
+ }
+ function liftOpticalMenu(){
+  if(!glassMenu||typeof refs.menu.showPopover!=="function")return;
+  refs.menu.setAttribute("popover","manual");
+  refs.menu.dataset.diamondOpticalLayer="true";layered=true;opticalPosition();
+  try{refs.menu.showPopover()}catch{layered=false;delete refs.menu.dataset.diamondOpticalLayer;refs.menu.removeAttribute("popover")}
+ }
+ function lowerOpticalMenu(){
+  if(!layered)return;layered=false;try{refs.menu.hidePopover()}catch{}
+  delete refs.menu.dataset.diamondOpticalLayer;refs.menu.removeAttribute("popover");
+  refs.menu.style.removeProperty("--diamond-option-right");refs.menu.style.removeProperty("--diamond-option-bottom");
+ }
+ if(glassMenu){
+  root.addEventListener("resize",opticalPosition,{passive:true});
+  root.visualViewport?.addEventListener("resize",opticalPosition,{passive:true});
+  root.visualViewport?.addEventListener("scroll",opticalPosition,{passive:true});
+  if(typeof root.ResizeObserver==="function"){const observer=new root.ResizeObserver(opticalPosition);observer.observe(container);const composer=container.closest(".composer"),app=container.closest(".app");if(composer)observer.observe(composer);if(app)observer.observe(app)}
+ }
  function closeMode(){if(refs.modeMenu){refs.modeMenu.hidden=true;refs.modeButton.setAttribute("aria-expanded","false")}}
- function close(restore=false){refs.menu.hidden=true;refs.launcher.setAttribute("aria-expanded","false");closeMode();if(restore)refs.launcher.focus()}
+ function close(restore=false){lowerOpticalMenu();refs.menu.hidden=true;refs.launcher.setAttribute("aria-expanded","false");closeMode();if(restore)refs.launcher.focus()}
  function actionAllowed(id,item){try{return !item.disabled&&typeof onAction==="function"&&(typeof isActionAllowed==="function"?isActionAllowed(id)===true:rec.custom)}catch{return false}}
  function refreshActions(){for(const [id,item] of rec.actionButtons){item.button.disabled=!actionAllowed(id,item);item.button.setAttribute("aria-disabled",String(item.button.disabled))}}
  for(const [id,item] of rec.actionButtons)item.button.addEventListener("click",e=>{if(!actionAllowed(id,item))return;close(true);try{const result=onAction(id,e);if(result&&typeof result.then==="function")result.catch(error=>note(String(error?.message||"This option is unavailable.").slice(0,160)))}catch(error){note(String(error?.message||"This option is unavailable.").slice(0,160))}});
- function toggle(){refreshActions();if(!refs.menu.hidden){close(true);return}refs.menu.hidden=false;refs.launcher.setAttribute("aria-expanded","true");refs.menu.querySelector("button:not([disabled]):not([hidden])")?.focus()}
+ function toggle(){refreshActions();if(!refs.menu.hidden){close(true);return}refs.menu.hidden=false;liftOpticalMenu();refs.launcher.setAttribute("aria-expanded","true");refs.menu.querySelector("button:not([disabled]):not([hidden])")?.focus()}
  refs.launcher.addEventListener("click",event=>{event.stopPropagation();toggle()});
  refs.menu.addEventListener("keydown",e=>{if(e.key==="Escape"){e.preventDefault();e.stopPropagation();close(true)}});
  container.ownerDocument.addEventListener("pointerdown",e=>{const path=e.composedPath?.()||[];if(!path.includes(container)&&!container.contains(e.target))close();else if(refs.modeMenu&&!path.includes(refs.modeButton.parentElement)&&!e.target.closest?.(".diamond-composer-mode"))closeMode()});
@@ -63,14 +94,14 @@ function mount({container,draft,idPrefix,ids,allowModes=true,allowVoice=true,all
  if(refs.live)refs.live.addEventListener("click",()=>{close(true);screen.active?onStopScreenShare():onScreenShare("live")});
  if(refs.stopScreen)refs.stopScreen.addEventListener("click",()=>{close(true);if(screen.active)onStopScreenShare()});
  let voice=null;
- if(refs.mic&&root.DiamondVoiceComposer){voice=root.DiamondVoiceComposer.mount({mic:refs.mic,talk:refs.talk,stopVoice:refs.stopVoice,status,draft,canSend,stopWake});voice.setSendCallback(onSend)}
+ if(refs.mic&&root.DiamondVoiceComposer){voice=root.DiamondVoiceComposer.mount({mic:refs.mic,talk:refs.talk,stopVoice:refs.stopVoice,status,draft,canSend,stopWake,isMember:member});voice.setSendCallback(onSend)}
  else if(refs.mic){refs.mic.disabled=refs.talk.disabled=true;note("Voice controls unavailable in this browser. Type your message.")}
  const submit=()=>{if(voice)voice.submitDraft();else if(canSend())onSend()};
  draft.classList.add("diamond-composer-draft");if(keyboardSend){draft.setAttribute("enterkeyhint","send");draft.addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey&&!e.isComposing&&e.keyCode!==229){e.preventDefault();submit()}});}
  refreshAccess();setMode("auto");setScreenState({});
  function updateCopy(){if(!refs.modeMenu)return;loadRelease().then(release=>{if(!Array.isArray(release?.modes)||!refs.modeMenu)return;for(const item of release.modes){if(!Object.hasOwn(copy,item.id)||typeof item.label!=="string"||typeof item.description!=="string")continue;copy[item.id]=[item.label.slice(0,60),item.description.slice(0,160)];const button=refs.modeMenu.querySelector('[data-mode="'+item.id+'"]');if(button){button.querySelector("strong").textContent=copy[item.id][0];button.querySelector("small").textContent=copy[item.id][1]}}refs.modeButton.textContent=copy[mode][0]})}
  updateCopy();container.ownerDocument.addEventListener("visibilitychange",()=>{if(!container.ownerDocument.hidden){releasePromise=null;updateCopy()}});
- rec.controller={version,refs,voice,get mode(){return mode},setMode,refreshAccess,refreshActions,setScreenState,close,submit,captureReply:()=>voice?.captureReply()??null,speakReply:(text,token)=>voice?.speakReply(text,token)??false,reset:message=>{close();voice?.reset(message);refreshAccess()}};
+ rec.controller={version,refs,voice,get mode(){return mode},setMode,refreshAccess,refreshActions,setScreenState,close,submit,captureReply:(value)=>voice?.captureReply(value)??null,speakReply:(text,token)=>voice?.speakReply(text,token)??false,reset:message=>{close();voice?.reset(message);refreshAccess()}};
  return rec.controller;
 }
 const plusInstances=new WeakMap();
@@ -92,5 +123,22 @@ function mountPlus({container,idPrefix="diamondPlus",actions=[],onAction,isActio
  doc.addEventListener("pointerdown",e=>{const path=e.composedPath?.()||[];if(!path.includes(container)&&!container.contains(e.target))close()});
  if(!items.size){launcher.hidden=true;container.hidden=true}refreshActions();const result={version,refs:{launcher,menu},refreshActions,close};plusInstances.set(container,result);return result;
 }
-root.DiamondComposer=Object.freeze({version,render,mount,mountPlus});
+// Standalone Chat retains its existing attachment DOM and action handlers.
+// Opt into the same native optical layer as its Diamond menu, with the original
+// left anchor and bottom offset. Shared mountPlus hosts are untouched.
+function mountOpticalPlus({container,launcher,menu}={}){
+ if(!container||!launcher||!menu||!container.contains(menu))return null;
+ const doc=container.ownerDocument;let layered=false,offset=46;
+ menu.dataset.diamondGlassMenu="true";menu.setAttribute("role","group");menu.setAttribute("aria-label","Attachment options");launcher.setAttribute("aria-controls",menu.id);
+ function position(){if(!layered)return;const r=container.getBoundingClientRect(),v=doc.documentElement;menu.style.setProperty("--diamond-plus-left",Math.max(0,r.left)+"px");menu.style.setProperty("--diamond-plus-bottom",Math.max(0,v.clientHeight-r.bottom+offset)+"px")}
+ function lower(){if(!layered)return;layered=false;try{menu.hidePopover()}catch{}delete menu.dataset.diamondOpticalLayer;menu.removeAttribute("popover");menu.style.removeProperty("--diamond-plus-left");menu.style.removeProperty("--diamond-plus-bottom")}
+ function sync(){launcher.setAttribute("aria-expanded",String(!menu.hidden));if(menu.hidden){lower();return}if(layered||typeof menu.showPopover!=="function")return;const b=parseFloat(root.getComputedStyle(menu).bottom);if(Number.isFinite(b))offset=b;menu.setAttribute("popover","manual");menu.dataset.diamondOpticalLayer="true";layered=true;position();try{menu.showPopover()}catch{lower()}}
+ function close(restore=false){menu.hidden=true;sync();if(restore)launcher.focus({preventScroll:true})}
+ new MutationObserver(sync).observe(menu,{attributes:true,attributeFilter:["hidden"]});
+ launcher.addEventListener("click",event=>{if(event.detail===0)root.setTimeout(()=>{if(!menu.hidden){sync();menu.querySelector("button:not([disabled]):not([hidden])")?.focus({preventScroll:true})}},0)});
+ menu.addEventListener("keydown",event=>{if(event.key==="Escape"){event.preventDefault();event.stopPropagation();close(true)}});
+ const reposition=()=>{position();root.requestAnimationFrame(()=>root.requestAnimationFrame(position))};root.addEventListener("resize",reposition,{passive:true});root.visualViewport?.addEventListener("resize",reposition,{passive:true});root.visualViewport?.addEventListener("scroll",reposition,{passive:true});if(typeof root.ResizeObserver==="function"){const r=new root.ResizeObserver(position);r.observe(container);const composer=container.closest(".composer"),app=container.closest(".app");if(composer)r.observe(composer);if(app)r.observe(app)}
+ doc.addEventListener("visibilitychange",()=>{if(doc.hidden)close()});root.addEventListener("pagehide",()=>close());sync();return Object.freeze({sync,close});
+}
+root.DiamondComposer=Object.freeze({version,render,mount,mountPlus,mountOpticalPlus});
 })(globalThis);

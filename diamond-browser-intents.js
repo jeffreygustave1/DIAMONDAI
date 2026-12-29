@@ -13,7 +13,7 @@ const reasons=Object.freeze({
  playback:"Say what to search for on YouTube. Diamond does not automatically play media."
 });
 const freeze=value=>Object.freeze(value),blocked=key=>freeze({kind:"blocked",reason:reasons[key]});
-const knownNames=Object.freeze({"youtube":"https://www.youtube.com/","you tube":"https://www.youtube.com/","google":"https://www.google.com/","wikipedia":"https://www.wikipedia.org/","diamondchat":"https://diamondchat.pages.dev/","diamond chat":"https://diamondchat.pages.dev/","diamondsite":"https://diamondsite.pages.dev/","diamond site":"https://diamondsite.pages.dev/","diamond lounge":"https://diamond-lounge.pages.dev/","diamondlounge":"https://diamond-lounge.pages.dev/"});
+const knownNames=Object.freeze({"youtube":"https://www.youtube.com/","you tube":"https://www.youtube.com/","google":"https://www.google.com/","wikipedia":"https://www.wikipedia.org/","diamond ai":"https://diamondchat.pages.dev/","diamondchat":"https://diamondchat.pages.dev/","diamond chat":"https://diamondchat.pages.dev/","diamondsite":"https://diamondsite.pages.dev/","diamond site":"https://diamondsite.pages.dev/","diamond lounge":"https://diamond-lounge.pages.dev/","diamondlounge":"https://diamond-lounge.pages.dev/"});
 const trustedHosts=new Set([...Object.values(knownNames).map(url=>url.slice(8,-1)),"youtube.com","google.com","wikipedia.org","diamondlounge.pages.dev","diamondbot.pages.dev","diamondcloud.pages.dev","diamondofficial.pages.dev","diamondlux.pages.dev"]);
 const clean=value=>typeof value==="string"?value.trim().replace(/\s+/g," "):"";
 const validText=(value,max=300)=>typeof value==="string"&&value.length>0&&value.length<=max&&value===clean(value)&&!/[\u0000-\u001f\u007f]/.test(value);

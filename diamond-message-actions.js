@@ -12,6 +12,8 @@
   .diamond-user-message-actions button{display:inline-flex;align-items:center;gap:4px;min-height:32px;border:1px solid transparent;border-radius:8px;padding:5px 8px;background:transparent;color:inherit;opacity:.85;font:11px system-ui,sans-serif;cursor:pointer}
   .diamond-user-message-actions button:focus-visible{outline:2px solid #d8b77e;outline-offset:2px}
   .diamond-user-message-actions button:hover{background:rgba(170,150,110,.12);opacity:1}
+  .diamond-user-message-actions .diamond-feedback-notice{flex-basis:100%;font:11px/1.4 system-ui,sans-serif;opacity:.72;white-space:normal}
+  .diamond-user-message-actions button[aria-pressed=true]{background:#b8955440;opacity:1;outline:1px solid #b89554;outline-offset:-1px}
   .diamond-user-message-actions button:disabled{opacity:.45;cursor:not-allowed}
   .diamond-conversation-scroll{scrollbar-width:none!important;-ms-overflow-style:none!important;scrollbar-gutter:auto!important;overscroll-behavior:contain}
   .diamond-conversation-scroll::-webkit-scrollbar{width:0!important;height:0!important;display:none!important}
@@ -59,7 +61,7 @@
   row.addEventListener("pointercancel",clear);
   row.addEventListener("keydown",e=>{if(e.key==="Escape"&&state.active?.row===row){state.dismiss();e.preventDefault();e.stopPropagation()}});
  }
- function attach(container,{text,role="user",row=container,onEdit,onRegenerate,onStatus,dialogHost=container,editMode="branch"}={}){
+ function attach(container,{text,role="user",row=container,onEdit,onRegenerate,onStatus,rating=null,onRate,dialogHost=container,editMode="branch"}={}){
   if(!container||mounted.has(container)||typeof text!=="string")return null;
   mounted.add(container);const doc=container.ownerDocument,scope=container.getRootNode?.()||doc;style(doc,scope);const assistant=role==="assistant",subject=assistant?"Diamond reply":"your message",displayText=assistant&&globalThis.DiamondMessageRenderer?globalThis.DiamondMessageRenderer.plainText(text):text;const nav=doc.createElement("div");nav.className="diamond-user-message-actions";nav.setAttribute("role","group");nav.setAttribute("aria-label",assistant?"Diamond reply actions":"Your message actions");
   const status=value=>{try{onStatus?.(value)}catch{};announcer.textContent=value};
@@ -68,6 +70,16 @@
   action("Copy","▣",async()=>status(await copyText(displayText,doc,dialogHost)?"Message copied.":"Clipboard unavailable; select the message to copy."));
   if(!assistant){const edit=action("Edit","✎",()=>{if(typeof onEdit==="function")editPrompt(text,onEdit,status,doc,edit,dialogHost,editMode)});edit.disabled=typeof onEdit!=="function"}
   if(assistant&&typeof onRegenerate==="function"){const retry=action("Retry","↻",async()=>{if(retry.disabled)return;retry.disabled=true;status("Regenerating…");try{const result=await onRegenerate();status(result===false?"Retry cancelled.":"Reply regenerated.")}catch(error){status(String(error?.message||"Could not regenerate this reply.").slice(0,240))}finally{retry.disabled=false}})}
+  if(assistant&&typeof onRate==="function"){
+   let selected=["up","down"].includes(rating)?rating:null,pending=false;
+   const label="Only the response ID and rating are saved. Ratings expire after 30 days and are deleted by routine cleanup. No conversation text is copied for feedback. Click again to remove it. Ratings do not automatically train DIAMOND.";
+   const controls=[];
+   async function choose(value){if(pending)return;revealState(doc,scope).show(row,nav,announcer);pending=true;controls.forEach(b=>b.disabled=true);try{const next=selected===value?null:value;const result=await onRate(next,selected);if(result!==next)throw Error("Rating not confirmed.");selected=result;sync();status(result===null?"Rating removed.":"Rating saved. Thank you.")}catch(e){status(String(e?.message||"Rating could not be saved.").slice(0,180))}finally{pending=false;controls.forEach(b=>b.disabled=false)}}
+   controls.push(action("Helpful","👍",()=>choose("up")),action("Not helpful","👎",()=>choose("down")));
+   function sync(){controls.forEach((b,i)=>{b.setAttribute("aria-pressed",String(selected===(i===0?"up":"down")));b.title=label})}
+   sync();
+   const notice=doc.createElement("span");notice.className="diamond-feedback-notice";notice.style.order="1";notice.textContent="Optional rating only. Ratings expire after 30 days and are deleted by routine cleanup. No automatic AI training. Tap again to remove.";nav.appendChild(notice);
+  }
   action("Share","↗",async()=>{const navigator=doc.defaultView.navigator;if(typeof navigator.share==="function"){try{await navigator.share({text:displayText});status("Share completed.");return}catch(e){if(e?.name==="AbortError")return}}status(await copyText(displayText,doc,dialogHost)?"Message copied. Paste it where you want to share.":"Sharing unavailable; select the message to copy.")});
   nav.appendChild(announcer);container.appendChild(nav);installReveal(row||container,nav,announcer,doc,scope);return nav;
  }
