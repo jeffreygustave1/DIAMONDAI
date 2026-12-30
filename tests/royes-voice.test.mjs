@@ -82,3 +82,11 @@ test("director tag carries her chosen pose",()=>{
   assert.match(chat,/pose=/);
   assert.match(chat,/cross or uncross your legs/);
 });
+
+test("free-tier guard caps neural voice, degrades to MeloTTS/device",()=>{
+  const shared=readFileSync(new URL("../functions/api/royes/_voice-shared.js",import.meta.url),"utf8");
+  const voice=readFileSync(new URL("../functions/api/royes/voice.js",import.meta.url),"utf8");
+  assert.match(shared,/NEURAL_CHARS_PER_DAY/);
+  assert.match(voice,/neuralBudget/);
+  assert.match(voice,/free-fallback/);
+});

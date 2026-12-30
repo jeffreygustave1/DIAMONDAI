@@ -121,6 +121,20 @@ export async function voiceRateLimit(env,userId,scope,limit){
     return (row?.count||0)<=limit;
   }catch{return true;} // never let limiter storage silence her voice
 }
+/* FREE-TIER GUARD (Jeffrey: Diamond fully independent, no money spending).
+   Neural Aura voice is capped per member per day inside Workers AI's free
+   allocation; past the cap Royes degrades to MeloTTS, then device voice.
+   Voice can never run up a bill. */
+export const NEURAL_CHARS_PER_DAY=6000;
+export async function neuralBudget(env,userId,chars){
+  try{
+    const day=new Date().toISOString().slice(0,10);
+    const key=await hashSecret("royes-neural-chars|"+day+"|"+String(userId));
+    const row=await env.DB.prepare("INSERT INTO auth_attempts (attempt_key,count,window_started_at) VALUES (?,?,?) ON CONFLICT(attempt_key) DO UPDATE SET count=count+excluded.count RETURNING count")
+      .bind(key,chars,new Date().toISOString()).first();
+    return (row?.count||0)<=NEURAL_CHARS_PER_DAY;
+  }catch{return false;} // storage doubt -> free path, never paid path
+}
 export async function requirePremium(request,env,scope,limit=240){
   const url=new URL(request.url),origin=request.headers.get("Origin"),site=request.headers.get("Sec-Fetch-Site");
   if(origin&&origin!==url.origin||site&&site!=="same-origin"&&site!=="none")return {error:Response.json({error:"Request origin is unavailable.",code:"ORIGIN"},{status:403})};
