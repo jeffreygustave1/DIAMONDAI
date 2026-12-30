@@ -1,6 +1,5 @@
 /* Shared ROYES voice helpers: Premium gate, languages, visemes. */
-import {getSession} from "../_auth.js";
-import {rateLimit} from "../auth/_shared.js";
+import {getSession,hashSecret} from "../_auth.js";
 
 export const ROYES_VOICES=Object.freeze([
   Object.freeze({id:"thalia",label:"Thalia — warm friend (default)",lang:"en",model:"@cf/deepgram/aura-2-en",speaker:"thalia"}),
@@ -111,12 +110,24 @@ export async function verifiedPremium(env,session){
     return typeof row?.sub==="string"&&row.sub.length>0;
   }catch{return false;}
 }
-export async function requirePremium(request,env,scope,limit=30){
+/* Dedicated voice limiter. The shared auth rateLimit() hard-caps every
+   limit at 20/15min, which chunked sentence TTS exhausts in one call and
+   then fails silently with 429 — that is why Royes did not talk. */
+export async function voiceRateLimit(env,userId,scope,limit){
+  try{
+    const key=await hashSecret(scope+"|voice|"+String(userId));
+    const now=new Date(),cutoff=new Date(now.getTime()-15*60*1000).toISOString(),stamp=now.toISOString();
+    const row=await env.DB.prepare("INSERT INTO auth_attempts (attempt_key,count,window_started_at) VALUES (?,1,?) ON CONFLICT(attempt_key) DO UPDATE SET count=CASE WHEN window_started_at<? THEN 1 ELSE count+1 END, window_started_at=CASE WHEN window_started_at<? THEN excluded.window_started_at ELSE window_started_at END RETURNING count").bind(key,stamp,cutoff,cutoff).first();
+    return (row?.count||0)<=limit;
+  }catch{return true;} // never let limiter storage silence her voice
+}
+export async function requirePremium(request,env,scope,limit=240){
   const url=new URL(request.url),origin=request.headers.get("Origin"),site=request.headers.get("Sec-Fetch-Site");
-  if(origin&&origin!==url.origin||site&&site!=="same-origin"&&site!=="none")return {error:Response.json({error:"Request origin is unavailable."},{status:403})};
+  if(origin&&origin!==url.origin||site&&site!=="same-origin"&&site!=="none")return {error:Response.json({error:"Request origin is unavailable.",code:"ORIGIN"},{status:403})};
   const session=await getSession(request,env,{strict:true}).catch(()=>null);
+  if(!session?.user_id)return {error:Response.json({error:"Sign in with Diamond ID, then call ROYES again.",code:"NO_SESSION"},{status:401})};
   if(!await verifiedPremium(env,session))return {error:Response.json({error:"ROYES voice requires a verified Premium account.",code:"PREMIUM_UNVERIFIED"},{status:403})};
-  if(!await rateLimit(request,env,session.user_id,scope,limit))return {error:Response.json({error:"ROYES voice is temporarily rate limited."},{status:429})};
+  if(!await voiceRateLimit(env,session.user_id,scope,limit))return {error:Response.json({error:"ROYES voice hit its usage limit. Wait a few minutes and try again.",code:"RATE_LIMITED"},{status:429})};
   return {session};
 }
 export function base64ToBytes(b64){

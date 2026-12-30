@@ -11,3 +11,11 @@
 .diamond-royce-call[data-phase="listening"] .diamond-royce-call-status{color:var(--gold)}
 .diamond-royce-call[data-phase="speaking"] .diamond-royce-call-status{color:var(--gold)}
 @media(max-width:720px){.diamond-royce-call{margin:4px 12px 0;padding:8px}.diamond-royce-call-toolbar{gap:5px}.diamond-royce-call-toolbar button{min-height:44px;padding:7px 8px;font-size:11px}}
+
+/* Warm, friendly call controls + visible voice status (never silent). */
+.diamond-royce-call{border:0;background:transparent}
+.diamond-royce-call-toolbar button{border-radius:999px;border-color:rgba(255,205,150,.35);background:rgba(255,190,130,.07);transition:background .25s ease,transform .15s ease}
+.diamond-royce-call-toolbar button:active{transform:scale(.97)}
+.diamond-royce-call-toolbar .diamond-royce-call-start{background:linear-gradient(135deg,#e8b877,#d99a5b);color:#2a1a08;border:0}
+.royes-voice-settings select,.royes-voice-settings button{border-radius:999px;padding:8px 12px;border:1px solid rgba(255,205,150,.35);background:rgba(255,190,130,.07);color:inherit;min-height:40px}
+.royes-voice-status{color:var(--gold,#e8c48f)}

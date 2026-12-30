@@ -12,16 +12,27 @@ const SAMPLES={
 async function synthesize(env,text,voice,lang){
   const attempts=[
     {model:voice.model,input:{text,speaker:voice.speaker}},
-    {model:"@cf/deepgram/aura-1",input:{text,speaker:lang==="es"||lang==="ht"?"sirena":"asteria"}},
+    {model:"@cf/deepgram/aura-1",input:{text,speaker:"asteria"}},
     {model:"@cf/myshell-ai/melotts",input:{prompt:text,lang:lang==="es"?"es":"en"}}
   ];
   let lastError=null;
   for(const attempt of attempts){
     try{
       const result=await env.AI.run(attempt.model,attempt.input,{returnRawResponse:true});
-      if(result instanceof Response&&result.ok){
-        const buf=await result.arrayBuffer();
-        if(buf.byteLength>500)return {audio:buf,model:attempt.model};
+      if(result instanceof Response){
+        const type=result.headers.get("content-type")||"";
+        if(result.ok&&type.startsWith("audio/")){
+          const buf=await result.arrayBuffer();
+          if(buf.byteLength>500)return {audio:buf,model:attempt.model};
+          lastError=new Error("Empty audio from "+attempt.model);continue;
+        }
+        // JSON body (MeloTTS shape or an error) must never be served as MP3.
+        const data=await result.clone().json().catch(()=>null);
+        if(data&&typeof data.audio==="string"&&data.audio.length>500){
+          return {audio:base64ToBytes(data.audio).buffer,model:attempt.model};
+        }
+        lastError=new Error(attempt.model+" -> "+result.status+" "+String(data?.error||data?.message||type).slice(0,120));
+        continue;
       }
       if(result instanceof ArrayBuffer&&result.byteLength>500)return {audio:result,model:attempt.model};
       if(result&&typeof result.audio==="string"&&result.audio.length>500){
@@ -50,7 +61,7 @@ async function speakResponse(env,text,voiceId,lang){
 }
 
 export async function onRequestGet({request,env}){
-  const gate=await requirePremium(request,env,"royes-voice-sample",20);
+  const gate=await requirePremium(request,env,"royes-voice-sample",120);
   if(gate.error)return gate.error;
   const url=new URL(request.url);
   if(url.searchParams.get("voices")==="1"){
@@ -59,11 +70,11 @@ export async function onRequestGet({request,env}){
   const voice=voiceById(url.searchParams.get("sample")||"thalia");
   const lang=voice.lang==="es"?(url.searchParams.get("lang")==="ht"?"ht":"es"):"en";
   try{return await speakResponse(env,SAMPLES[lang],voice.id,lang);}
-  catch{return Response.json({error:"ROYES voice is temporarily unavailable."},{status:503});}
+  catch(error){return Response.json({error:"ROYES voice is temporarily unavailable.",detail:String(error?.message||error).slice(0,200)},{status:503});}
 }
 
 export async function onRequestPost({request,env}){
-  const gate=await requirePremium(request,env,"royes-voice",60);
+  const gate=await requirePremium(request,env,"royes-voice",600);
   if(gate.error)return gate.error;
   let body={};try{body=await request.json();}catch{}
   const text=stripForSpeech(body.text).slice(0,600);

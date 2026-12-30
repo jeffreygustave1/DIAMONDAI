@@ -3,7 +3,7 @@
 import {requirePremium,detectLanguage,bytesToBase64} from "./_voice-shared.js";
 
 export async function onRequestPost({request,env}){
-  const gate=await requirePremium(request,env,"royes-transcribe",40);
+  const gate=await requirePremium(request,env,"royes-transcribe",240);
   if(gate.error)return gate.error;
   const buf=await request.arrayBuffer().catch(()=>null);
   if(!buf||buf.byteLength<1200)return Response.json({error:"No speech heard."},{status:400});

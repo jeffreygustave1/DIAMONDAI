@@ -17,7 +17,8 @@ const store={
 let voice=store.get("voice","thalia"),language=store.get("language","auto");
 const audio=new Audio();audio.preload="auto";audio.setAttribute("playsinline","");
 let queue=[],playing=false,current=null,raf=0,generation=0,unlocked=false;
-const listeners={viseme:new Set(),state:new Set()};
+const listeners={viseme:new Set(),state:new Set(),status:new Set()};let lastStatus="";
+function report(message,error){lastStatus=message;if(error)console.error("[ROYES voice]",message,error);emit("status",message);}
 const emit=(name,value)=>{for(const fn of listeners[name])try{fn(value)}catch{}};
 function detectLanguage(text){
  const words=String(text||"").toLowerCase().match(/[\p{L}']+/gu)||[];
@@ -38,20 +39,46 @@ function chunkSentences(text,max=280){
   if((cur+" "+p).trim().length>max){chunks.push(cur);cur=p;}else cur=(cur+" "+p).trim();}
  if(cur)chunks.push(cur);return chunks.filter(Boolean);
 }
+const SILENT_WAV="data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQAAAAA=";
 function unlock(){
- if(unlocked)return;
+ // Prime the SAME <audio> element inside the tap gesture with a valid
+ // silent WAV so later async play() calls are allowed (iOS Safari).
  try{const Ctx=root.AudioContext||root.webkitAudioContext;if(Ctx){const ctx=new Ctx();ctx.resume?.();const osc=ctx.createOscillator(),gain=ctx.createGain();gain.gain.value=0;osc.connect(gain);gain.connect(ctx.destination);osc.start();osc.stop(ctx.currentTime+0.01);}}catch{}
- try{audio.src="data:audio/mpeg;base64,SUQzBAAAAAAAI1RTU0UAAAAPAAADTGF2ZjYwLjMuMTAwAAAAAAAAAAAAAAAD/7AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA";const p=audio.play();p?.catch?.(()=>{});}catch{}
- unlocked=true;
+ try{audio.muted=true;audio.src=SILENT_WAV;const p=audio.play();
+  if(p?.then)p.then(()=>{unlocked=true;audio.pause();audio.muted=false;}).catch(e=>{audio.muted=false;report("Tap Call ROYES once more to enable her voice sound.",e);});
+  else{unlocked=true;audio.muted=false;}
+ }catch(e){audio.muted=false;report("Voice sound could not start in this browser.",e);}
+ return unlocked;
+}
+function deviceSpeak(text,lang,onDone){
+ // Last-resort audible fallback, clearly labelled — never silent failure.
+ const synth=root.speechSynthesis,Utterance=root.SpeechSynthesisUtterance;
+ if(!synth||!Utterance){onDone?.(false,new Error("No voice available in this browser."));return false;}
+ report("Using this device's temporary voice — DIAMOND neural voice unavailable.");
+ emit("state","device-voice");
+ const chunks=chunkSentences(text,180);let i=0;
+ const next=()=>{
+  if(i>=chunks.length){emit("state","idle");onDone?.(true);return;}
+  const u=new Utterance(chunks[i++]);
+  u.lang=lang==="es"?"es-ES":lang==="ht"?"fr-FR":"en-US";u.rate=0.98;u.pitch=1.05;
+  try{root.DiamondDeviceVoice?.apply?.(u,synth,u.lang);}catch{}
+  u.onend=next;u.onerror=next;
+  root.diamondRoyceWorkspace?.setSpeechActive?.(true);
+  synth.speak(u);
+ };
+ try{synth.cancel();}catch{}
+ next();return true;
 }
 async function fetchChunk(text,lang,signal){
  const r=await fetch("/api/royes/voice",{method:"POST",credentials:"same-origin",cache:"no-store",signal,
   headers:{"content-type":"application/json"},body:JSON.stringify({text,voice,lang})});
- if(!r.ok)throw Object.assign(new Error("Voice unavailable"),{status:r.status});
+ if(!r.ok){const data=await r.json().catch(()=>({}));
+  throw Object.assign(new Error(data.error||("Voice service error "+r.status)),{status:r.status,code:data.code,detail:data.detail});}
  let visemes=null;
  try{const h=r.headers.get("X-Royes-Visemes");if(h)visemes=JSON.parse(decodeURIComponent(escape(atob(h))));}catch{}
  const blob=await r.blob();
- return {url:URL.createObjectURL(blob),visemes,text,lang,voice:r.headers.get("X-Royes-Voice")};
+ if(blob.size<500||(blob.type&&!blob.type.startsWith("audio/")))throw new Error("Voice service returned no audio.");
+ return {url:URL.createObjectURL(blob),visemes,text,lang,voice:r.headers.get("X-Royes-Voice"),model:r.headers.get("X-Royes-Model")};
 }
 function driveVisemes(item){
  cancelAnimationFrame(raf);
@@ -84,6 +111,7 @@ async function playNext(gen,onDone){
   Object.assign(item,clip);
   audio.src=item.url;
   root.diamondRoyceWorkspace?.setSpeechAudio?.(audio);
+  report("ROYES speaking"+(item.model?" · "+item.model.split("/").pop():""));
   await audio.play();
   driveVisemes(item);
   await new Promise(resolve=>{const done=()=>{audio.removeEventListener("ended",done);audio.removeEventListener("error",done);resolve();};audio.addEventListener("ended",done);audio.addEventListener("error",done);});
@@ -91,7 +119,11 @@ async function playNext(gen,onDone){
   playNext(gen,onDone);
  }catch(error){
   if(gen!==generation)return;
-  playing=false;current=null;emit("state","error");onDone?.(false,error);
+  playing=false;current=null;
+  const remaining=[item.text,...queue.map(q=>q.text)].join(" ");queue=[];
+  report("Neural voice failed ("+(error?.code||error?.status||error?.message||"error")+"). Switching to device voice.",error);
+  emit("state","error");
+  if(!deviceSpeak(remaining,item.lang,(ok)=>onDone?.(ok,error)))onDone?.(false,error);
  }
 }
 function speak(text,{onDone}={}){
@@ -107,6 +139,7 @@ function speak(text,{onDone}={}){
  return true;
 }
 function stop(){
+ try{root.diamondRoyceWorkspace?.setSpeechActive?.(false)}catch{}
  generation++;queue.forEach(q=>{try{q.controller?.abort()}catch{}});queue=[];
  cancelAnimationFrame(raf);
  try{audio.pause();audio.removeAttribute("src");audio.load();}catch{}
@@ -120,11 +153,15 @@ async function preview(voiceId,lang){
  unlock();stop();
  const gen=++generation;
  const r=await fetch("/api/royes/voice?sample="+encodeURIComponent(voiceId)+(lang?"&lang="+lang:""),{credentials:"same-origin",cache:"no-store"});
- if(!r.ok)throw new Error("Preview unavailable");
+ if(!r.ok){const data=await r.json().catch(()=>({}));
+  throw Object.assign(new Error(data.error||("Preview unavailable ("+r.status+")")),{status:r.status,code:data.code,detail:data.detail});}
  const blob=await r.blob();if(gen!==generation)return;
+ if(blob.size<500)throw new Error("Preview returned no audio.");
  audio.src=URL.createObjectURL(blob);
  root.diamondRoyceWorkspace?.setSpeechAudio?.(audio);
  await audio.play();
+ report("Hearing "+voiceId+" · "+(r.headers.get("X-Royes-Model")||"neural voice"));
+ return r.headers.get("X-Royes-Model");
 }
 /* Mic recording -> Whisper. Returns {text,language} or throws. */
 async function recordAndTranscribe({maxMs=45000,onLevel}={}){
@@ -177,13 +214,21 @@ function mountSettings(host){
  voiceSel.addEventListener("change",()=>{voice=voiceSel.value;store.set("voice",voice);});
  const play=doc.createElement("button");play.type="button";play.textContent="▶ Hear her voice";
  play.addEventListener("click",async()=>{play.disabled=true;play.textContent="Loading…";
-  try{await preview(voice,language==="ht"?"ht":undefined);play.textContent="▶ Hear her voice";}
-  catch{play.textContent="Voice unavailable — try again";}
+  try{const model=await preview(voice,language==="ht"?"ht":undefined);
+   play.textContent="▶ Hear her voice";status.textContent="✓ Voice working"+(model?" · "+model.split("/").pop():"");}
+  catch(error){play.textContent="▶ Hear her voice";
+   status.textContent="⚠ "+(error?.message||"Voice unavailable")+(error?.detail?" ("+error.detail+")":"")+" — trying device voice…";
+   report(status.textContent,error);
+   deviceSpeak("Hi, I am Royes. This is my temporary device voice while my neural voice is fixed.",language==="es"?"es":"en");}
   play.disabled=false;});
- wrap.append(langSel,voiceSel,play);host.append(wrap);
+ const status=doc.createElement("span");status.className="royes-voice-status";
+ status.setAttribute("role","status");status.style.cssText="flex:1 1 100%;font-size:12px;opacity:.9";
+ status.textContent=lastStatus||"Tap ▶ Hear her voice to test ROYES sound.";
+ on("status",m=>{status.textContent=m;});
+ wrap.append(langSel,voiceSel,play,status);host.append(wrap);
 }
 root.DiamondRoyesVoice=Object.freeze({
- version:1,VOICES,audio,unlock,speak,stop,preview,recordAndTranscribe,mountSettings,
+ version:2,VOICES,audio,unlock,speak,stop,preview,recordAndTranscribe,mountSettings,deviceSpeak,report,
  detectLanguage,chunkSentences,
  get voice(){return voice},set voice(v){voice=v;store.set("voice",v)},
  get language(){return language},set language(v){language=v;store.set("language",v)},

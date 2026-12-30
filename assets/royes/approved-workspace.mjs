@@ -1,4 +1,4 @@
-import {mountRoyePuppet} from "./approved-puppet.mjs?v=royes-voice-1";
+import {mountRoyePuppet} from "./approved-puppet.mjs?v=royes-alive-2";
 export function mountApprovedWorkspace({legacy,mainHost,previewHost,center,isPremium,getMemberKey,onPortrait,verifyPremium}){
  const doc=mainHost.ownerDocument,stage=doc.createElement("div"),profile=doc.createElement("div");
  stage.className="royes-approved-background";stage.setAttribute("aria-hidden","true");
@@ -18,9 +18,9 @@ export function mountApprovedWorkspace({legacy,mainHost,previewHost,center,isPre
  const boundsObserver=new ResizeObserver(updateBounds);
  boundsObserver.observe(center);boundsObserver.observe(conversationHost);
  window.addEventListener("resize",updateBounds,{passive:true});
- const section=doc.createElement("section");section.className="diamond-royce-character royes-approved-panel";section.hidden=true;section.setAttribute("aria-label","Approved ROYES seated character");
+ const section=doc.createElement("section");section.className="diamond-royce-character royes-approved-panel";section.hidden=true;section.setAttribute("aria-label","ROYES, your Diamond companion");
  const scene=doc.createElement("div");scene.className="diamond-royce-scene";section.append(scene);
- const status=doc.createElement("p");status.className="diamond-royce-character-status";status.textContent="Original approved character · articulated 2D";section.append(status);
+ const status=doc.createElement("p");status.className="diamond-royce-character-status";status.textContent="Royes · here with you 💛";section.append(status);
  let owner="",puppet=null,old=legacy,ready=false,disposed=false,textTurn=null;
  // Text conversations are silent. Store only a bounded numeric presentation
  // envelope derived from the actual returned reply, not its text or audio.

@@ -78,3 +78,15 @@ body[data-premium-character="royes"] .message .bubble{
   width:calc(100% - var(--royes-side) - 50px);max-width:none;margin-left:22px;margin-right:auto;
  }
 }
+/* Royes alive: warm room light, full body visible, soft framing — no
+   corporate box, no stiff gold border around her. */
+.royes-approved-stage,.royes-approved-background{
+ background:radial-gradient(ellipse 90% 75% at 50% 38%,rgba(255,196,130,.20),rgba(255,160,110,.07) 55%,transparent 78%);}
+.royes-approved-panel{border:0!important;background:transparent!important;box-shadow:none!important}
+.royes-approved-stage{border-radius:28px}
+.royes-approved-stage canvas{filter:saturate(1.05) contrast(1.01) drop-shadow(0 18px 34px rgba(0,0,0,.35))}
+#diamondPremiumMain[data-call-active="true"] .diamond-royce-character{width:min(460px,100%)}
+#diamondPremiumMain[data-call-active="true"] .diamond-royce-scene{height:clamp(320px,62dvh,560px)}
+#diamondPremiumMain[data-call-active="true"]{gap:10px}
+.royes-approved-background canvas{opacity:.55;-webkit-mask-image:radial-gradient(ellipse 85% 90% at 50% 45%,#000 62%,transparent 98%);mask-image:radial-gradient(ellipse 85% 90% at 50% 45%,#000 62%,transparent 98%)}
+@media(min-width:1000px){body[data-premium-character="royes"] .royes-approved-background canvas{opacity:1}}

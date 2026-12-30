@@ -52,3 +52,33 @@ test("puppet has viseme mouth shapes",()=>{
   assert.match(puppet,/setViseme/);
   assert.match(puppet,/setEmotion/);
 });
+
+test("voice limiter is not the 20-cap auth limiter (Royes silent bug)",()=>{
+  const shared=readFileSync(new URL("../functions/api/royes/_voice-shared.js",import.meta.url),"utf8");
+  const voice=readFileSync(new URL("../functions/api/royes/voice.js",import.meta.url),"utf8");
+  assert.match(shared,/voiceRateLimit/);
+  assert.doesNotMatch(shared,/rateLimit\(request/);
+  assert.match(voice,/royes-voice",600/);
+  assert.match(voice,/content-type/); // JSON never served as MP3
+  assert.doesNotMatch(voice,/aura-1.*sirena/); // invalid Aura-1 speaker
+});
+test("client voice never fails silently: fallback + visible status",()=>{
+  const client=readFileSync(new URL("../diamond-royes-voice.js",import.meta.url),"utf8");
+  assert.match(client,/deviceSpeak/);
+  assert.match(client,/royes-voice-status/);
+  assert.match(client,/SILENT_WAV/);
+  assert.match(client,/console\.error\("\[ROYES voice\]"/);
+});
+test("whole body alive, autonomous poses, 60fps perf guard",()=>{
+  const puppet=readFileSync(new URL("../assets/royes/approved-puppet.mjs",import.meta.url),"utf8");
+  for(const pose of ["crossed","uncrossed","leanIn","leanBack","folded","hair"])assert.match(puppet,new RegExp(pose));
+  assert.match(puppet,/choosePose/);
+  assert.match(puppet,/frameEMA/);
+  assert.match(puppet,/expression/); // smile/warmth
+  assert.match(puppet,/nextSaccade/);
+});
+test("director tag carries her chosen pose",()=>{
+  const chat=readFileSync(new URL("../functions/api/chat.js",import.meta.url),"utf8");
+  assert.match(chat,/pose=/);
+  assert.match(chat,/cross or uncross your legs/);
+});

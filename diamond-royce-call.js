@@ -117,11 +117,11 @@ function createController({host=root,doc=host.document,Recognition=host.SpeechRe
    update("speaking","ROYES is speaking");
    try{onPlayback(true)}catch{}
    speechTimer=schedule(()=>{if(current===session&&speech){stopSpeech();pause("Spoken playback timed out. Tap Continue or read the answer.")}},MAX_SPEAK_MS);
-   neural().speak(answer,{onDone:(ok)=>{
+   neural().speak(answer,{onDone:(ok,error)=>{
     if(current!==session||!ensure())return;
     if(speechTimer!==null){clear(speechTimer);speechTimer=null}
     speech=null;try{onPlayback(false)}catch{}
-    if(ok)nextTurn();else pause("Spoken playback is unavailable. The answer is in the conversation. Tap Continue.");
+    if(ok)nextTurn();else pause("⚠ ROYES voice could not play: "+(error?.message||"unknown error")+" The answer is in the conversation. Tap Continue to retry.");
    }});
    return;
   }
