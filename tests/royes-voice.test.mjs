@@ -103,3 +103,11 @@ test("wardrobe, glasses, book, mouth layers and daily life are wired", async () 
   assert.match(puppet, /morning work/); assert.match(puppet, /night wind-down/);
   assert.match(chat, /glasses=off\|on/); assert.match(chat, /royesLife/);
 });
+
+test("tools layer: encrypted tokens, approval before write, audit", async () => {
+  const tools = await readFile(new URL("../functions/api/royes/tools.js", import.meta.url), "utf8");
+  assert.match(tools, /AES-GCM/); assert.match(tools, /ROYES_TOOLS_KEY/);
+  assert.match(tools, /propose/); assert.match(tools, /approve/);
+  assert.match(tools, /royes_tool_audit/); assert.match(tools, /api\.github\.com/);
+  assert.match(tools, /apis\.roblox\.com/); assert.doesNotMatch(tools, /console\.log/);
+});

@@ -19,3 +19,13 @@
 .diamond-royce-call-toolbar .diamond-royce-call-start{background:linear-gradient(135deg,#e8b877,#d99a5b);color:#2a1a08;border:0}
 .royes-voice-settings select,.royes-voice-settings button{border-radius:999px;padding:8px 12px;border:1px solid rgba(255,205,150,.35);background:rgba(255,190,130,.07);color:inherit;min-height:40px}
 .royes-voice-status{color:var(--gold,#e8c48f)}
+
+.royes-tools{margin:10px 0;text-align:left;font-size:13px}
+.royes-tools summary{cursor:pointer;font-weight:600;padding:8px 4px}
+.royes-tools-form{display:grid;gap:6px;margin:10px 0;padding:10px;border:1px solid #d8b77e44;border-radius:14px}
+.royes-tools-form input,.royes-tools-form textarea{padding:8px;border-radius:10px;border:1px solid #d8b77e55;background:rgba(0,0,0,.18);color:inherit}
+.royes-tools-form button,.royes-tools-card button{border-radius:999px;padding:7px 14px;border:1px solid #d8b77e66;background:rgba(255,196,130,.16);color:inherit;cursor:pointer}
+.royes-tools-card{border:1px solid #e8c48a;border-radius:14px;padding:10px;margin:8px 0;display:grid;gap:6px}
+.royes-tools-diff{white-space:pre-wrap;word-break:break-word;background:rgba(0,0,0,.25);border-radius:10px;padding:8px;font-size:11px;max-height:180px;overflow:auto}
+.royes-tools-repos{display:flex;flex-wrap:wrap;gap:5px}
+.royes-tools-audit p{margin:2px 0;opacity:.8;font-size:12px}
