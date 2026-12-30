@@ -3,7 +3,8 @@
 "use strict";
 const MAX_CALL_MS=5*60*60*1000, VERIFY_INTERVAL_MS=5*60*1000, VERIFY_TIMEOUT_MS=10000, MAX_LISTEN_MS=45000, MAX_REPLY_MS=45000, MAX_SPEAK_MS=90000, MAX_MESSAGE=4000;
 function createController({host=root,doc=host.document,Recognition=host.SpeechRecognition||host.webkitSpeechRecognition,synthesis=host.speechSynthesis,Utterance=host.SpeechSynthesisUtterance,isEligible=()=>false,getMemberKey=()=>"",canStart=()=>true,verifySession=null,sendTurn=async()=>{throw Error("ROYES is unavailable.")},stopOtherVoice=()=>{},onState=()=>{},onPlayback=()=>{},schedule=(fn,ms)=>host.setTimeout(fn,ms),clear=id=>host.clearTimeout(id)}={}){
- const supported=typeof Recognition==="function"&&!!synthesis&&typeof synthesis.speak==="function"&&typeof synthesis.cancel==="function"&&typeof Utterance==="function";
+ const neural=()=>root.DiamondRoyesVoice||null;
+ const supported=!!neural()||(typeof Recognition==="function"&&!!synthesis&&typeof synthesis.speak==="function");
  let active=false,session=0,member="",blockedMember="",muted=false,speaker=true,phase="idle",note="",recognition=null,speech=null,request=null,callTimer=null,listenTimer=null,replyTimer=null,speechTimer=null,verifyTimer=null,verifyTimeout=null,verifying=null;
  const entitled=()=>isEligible()===true&&String(getMemberKey()||"")!=="";
  const valid=()=>active&&entitled()&&String(getMemberKey()||"")===member&&!doc?.hidden;
@@ -11,7 +12,7 @@ function createController({host=root,doc=host.document,Recognition=host.SpeechRe
  const render=()=>onState(state());
  function update(next,message){phase=next;note=message;render()}
  function stopRecognition(){const rec=recognition;recognition=null;if(listenTimer!==null){clear(listenTimer);listenTimer=null}if(rec){rec.onstart=rec.onresult=rec.onerror=rec.onend=null;try{rec.abort()}catch{}}}
- function stopSpeech(){const u=speech;speech=null;try{onPlayback(false)}catch{}if(speechTimer!==null){clear(speechTimer);speechTimer=null}if(u){u.onstart=u.onend=u.onerror=null;try{synthesis.cancel()}catch{}}}
+ function stopSpeech(){const u=speech;speech=null;try{neural()?.stop()}catch{}try{onPlayback(false)}catch{}if(speechTimer!==null){clear(speechTimer);speechTimer=null}if(u){u.onstart=u.onend=u.onerror=null;try{synthesis.cancel()}catch{}}}
  function stopRequest(){const controller=request;request=null;if(replyTimer!==null){clear(replyTimer);replyTimer=null}if(controller)controller.abort()}
  function stopVerification(){
   if(verifyTimer!==null){clear(verifyTimer);verifyTimer=null}
@@ -44,6 +45,21 @@ function createController({host=root,doc=host.document,Recognition=host.SpeechRe
  function nextTurn(){if(!ensure())return false;if(muted){update("muted","Microphone muted.");return false}return listen()}
  function listen(){
   if(!ensure()||muted||recognition||request||speech)return false;
+  if(neural()?.recordAndTranscribe&&host.navigator?.mediaDevices?.getUserMedia&&typeof host.MediaRecorder==="function"){
+   const current=session;recognition={neural:true};
+   update("listening","Listening… Speak to ROYES.");
+   neural().recordAndTranscribe({maxMs:MAX_LISTEN_MS}).then(({text})=>{
+    if(current!==session||!ensure()||muted)return;recognition=null;
+    if(!text){pause("No speech heard. Tap Continue when ready.");return}
+    void submit(text.slice(0,MAX_MESSAGE));
+   }).catch(error=>{
+    if(current!==session||!active)return;recognition=null;
+    if(error?.name==="NotAllowedError"||error?.name==="NotFoundError"){end("Microphone permission or access is unavailable. Check browser settings, or use text.");return}
+    if(!ensure())return;
+    pause(error?.code==="no-speech"?"No speech heard. Tap Continue when ready.":"Microphone stopped. Tap Continue to try again.");
+   });
+   return true;
+  }
   let rec;const current=session,final=new Map();
   try{
    rec=new Recognition();recognition=rec;rec.continuous=false;rec.interimResults=true;rec.lang=host.navigator?.language||"en-US";
@@ -96,6 +112,19 @@ function createController({host=root,doc=host.document,Recognition=host.SpeechRe
  }
  function speak(answer){
   if(!ensure()||!speaker){nextTurn();return}
+  if(neural()?.speak){
+   const current=session;speech={neural:true};
+   update("speaking","ROYES is speaking");
+   try{onPlayback(true)}catch{}
+   speechTimer=schedule(()=>{if(current===session&&speech){stopSpeech();pause("Spoken playback timed out. Tap Continue or read the answer.")}},MAX_SPEAK_MS);
+   neural().speak(answer,{onDone:(ok)=>{
+    if(current!==session||!ensure())return;
+    if(speechTimer!==null){clear(speechTimer);speechTimer=null}
+    speech=null;try{onPlayback(false)}catch{}
+    if(ok)nextTurn();else pause("Spoken playback is unavailable. The answer is in the conversation. Tap Continue.");
+   }});
+   return;
+  }
   try{
    const current=session,u=new Utterance(answer.slice(0,MAX_MESSAGE));speech=u;u.lang=host.navigator?.language||"en-US";const femaleDevice=root.DiamondDeviceVoice?.apply(u,synthesis,u.lang)===true;const speakingNote=femaleDevice?"ROYES is speaking · temporary female device voice":"ROYES is speaking · temporary default device voice (female voice unavailable)";
    const done=()=>{if(speech!==u||current!==session||!ensure())return;stopSpeech();nextTurn()};
@@ -121,7 +150,7 @@ function createController({host=root,doc=host.document,Recognition=host.SpeechRe
   // Recheck entitlement and ownership before opening any microphone activity.
   if(!entitled()||String(getMemberKey())!==requestedMember||doc?.hidden||canStart()!==true)return false;
   try{stopOtherVoice()}catch{update("idle","Other voice activity could not stop. Close it before starting this call.");return false}
-  active=true;member=requestedMember;session++;muted=false;speaker=true;
+  try{neural()?.unlock()}catch{} active=true;member=requestedMember;session++;muted=false;speaker=true;
   callTimer=schedule(()=>end("Call ended after five hours. Start a new call when ready."),MAX_CALL_MS);scheduleVerification();
   update("connecting","Starting your ROYES call…");listen();return active;
  }
@@ -155,14 +184,14 @@ function mount({dialog,anchor,isEligible,getMemberKey,canStart,verifySession,sen
  interrupt.title="Stop the current spoken reply and listen for your next turn.";
  for(const b of [start,mic,speaker,resume,interrupt,hangup])toolbar.append(b);
  const disclosure=doc.createElement("p");disclosure.className="diamond-royce-call-disclosure";disclosure.id="diamond-royce-call-disclosure";
- disclosure.textContent="Browser/device speech may process your mic and replies. Recognized turns are sent and saved as private chat text; DIAMOND does not record raw audio. Temporary device voice. Mute stops the mic; Speaker toggles replies. Hang up or leave to end.";
+ disclosure.textContent="ROYES listens with DIAMOND speech recognition and speaks with her DIAMOND neural voice (English, Kreyòl, Español). Recognized turns are saved as private chat text; raw audio is not stored. Mute stops the mic; Speaker toggles replies. Hang up or leave to end.";
  const privacyDetails=doc.createElement("details");privacyDetails.className="diamond-royce-call-privacy";
  const summary=doc.createElement("summary");summary.textContent="Call privacy and limits";
  const details=doc.createElement("p");details.className="diamond-royce-call-privacy-copy";
- details.textContent="Selecting Call ROYES requests browser microphone access. Each final recognized turn is automatically sent to your private ROYES conversation and saved as account text. Your browser or device speech service may process microphone audio and spoken replies; DIAMOND does not record raw audio. DIAMOND neural voice is not connected, so replies use the temporary device voice. Mute stops microphone capture and discards unsent turns. Speaker controls spoken playback, not physical device output routing. This is a foreground browser call: Hang up, leaving this page, losing visibility, or losing verified Premium access ends it. Calls can remain open for up to five hours, subject to secure account checks, browser availability, and service usage limits.";
+ details.textContent="Selecting Call ROYES requests browser microphone access. Each final recognized turn is automatically sent to your private ROYES conversation and saved as account text. Your browser or device speech service may process microphone audio and spoken replies; DIAMOND does not record raw audio. Replies use ROYES's DIAMOND neural voice; your recorded turn is transcribed by DIAMOND and the audio is not stored. Mute stops microphone capture and discards unsent turns. Speaker controls spoken playback, not physical device output routing. This is a foreground browser call: Hang up, leaving this page, losing visibility, or losing verified Premium access ends it. Calls can remain open for up to five hours, subject to secure account checks, browser availability, and service usage limits.";
  privacyDetails.append(summary,details);start.setAttribute("aria-describedby",disclosure.id);
  const status=doc.createElement("p");status.className="diamond-royce-call-status";status.setAttribute("role","status");status.setAttribute("aria-live","polite");
- section.append(disclosure,privacyDetails,toolbar,status);dialog.insertBefore(section,form);
+ section.append(disclosure,privacyDetails,toolbar,status);try{root.DiamondRoyesVoice?.mountSettings(section)}catch{}dialog.insertBefore(section,form);
  const controller=createController({host,doc,isEligible,getMemberKey,canStart,verifySession,sendTurn,stopOtherVoice,onPlayback,onState:s=>{
   section.hidden=!s.eligible;section.dataset.phase=s.phase;
   disclosure.hidden=s.active;privacyDetails.hidden=s.active;
@@ -172,11 +201,11 @@ function mount({dialog,anchor,isEligible,getMemberKey,canStart,verifySession,sen
   speaker.textContent=s.speaker?"Speaker on":"Speaker off";speaker.setAttribute("aria-pressed",String(s.speaker));
   resume.hidden=!s.active||s.phase!=="paused"||s.muted;
   interrupt.hidden=!s.active||s.phase!=="speaking";
-  status.textContent=!s.supported?"Voice calls are unavailable in this browser. You can still type.":s.note||"Voice call · Temporary device voice";
+  status.textContent=!s.supported?"Voice calls are unavailable in this browser. You can still type.":s.note||"Voice call · ROYES neural voice";
   onActive(s.active);
  }});
  start.addEventListener("click",event=>{if(event.isTrusted)controller.start({userGesture:true})});mic.addEventListener("click",controller.toggleMute);speaker.addEventListener("click",controller.toggleSpeaker);resume.addEventListener("click",controller.resume);interrupt.addEventListener("click",controller.interrupt);hangup.addEventListener("click",()=>controller.end());
  controller.sync();return controller;
 }
-root.DiamondRoyceCall=Object.freeze({version:4,createController,mount});
+root.DiamondRoyceCall=Object.freeze({version:5,createController,mount});
 })(globalThis);

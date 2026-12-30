@@ -11,6 +11,7 @@ uniform vec4 pose; // yaw, tilt radians, breath, blink
 uniform vec4 bodyPose; // torso lean, shoulder shift, hands rest, ankles flex
 uniform vec4 gesture; // nod, arm emphasis, free foot pivot, grounded calf
 uniform vec3 facial; // gaze horizontal/vertical and real audio energy
+uniform vec4 mouthShape; // viseme open, round, wide, teeth
 const vec2 DIM=vec2(1024.,1536.);
 float bell(vec2 p,vec2 center,vec2 radius){vec2 q=(p-center)/radius;return exp(-dot(q,q)*2.);}
 vec4 pix(vec2 p){return texture2D(portrait,clamp(p/DIM,0.,1.));}
@@ -94,8 +95,11 @@ void main(){
  p.y-=facial.y*.8*(eye1+eye2)*(1.-pose.w);
  // Lip articulation is bounded and derives only from actual measured playback.
  vec2 mouth=vec2(494.,232.);
- float speech=clamp(facial.z,0.,1.),lip=bell(p,mouth,vec2(43.,19.));
- p.y=mouth.y+(p.y-mouth.y)/(1.+speech*.72*lip);
+ float speech=clamp(max(facial.z,mouthShape.x),0.,1.),lip=bell(p,mouth,vec2(43.,19.));
+ // Viseme shaping: round narrows+protrudes, wide stretches corners, teeth flattens.
+ p.x=mouth.x+(p.x-mouth.x)*(1.+(mouthShape.z*.34-mouthShape.y*.30)*lip);
+ p.y=mouth.y+(p.y-mouth.y)/(1.+speech*.72*lip*(1.-mouthShape.w*.45));
+ p.y+=mouthShape.y*2.2*lip;
  vec4 color=pix(p);
  // Brief blink closes eyelids locally inside the glasses. Sample existing
  // surrounding skin color; do not alter the rest of the face or lens frame.
@@ -112,7 +116,7 @@ void main(){
  // A subtle opening on the existing lip seam, not an invented talking face.
  // No mouth motion in the absence of actual playing audio or on reduced motion.
  vec2 lipP=p-mouth;float seam=lipP.y+lipP.x*.085-1.0;
- float opening=1.-smoothstep(.72,1.,length(vec2(lipP.x/(21.+speech*3.),seam/(.42+speech*5.9))));
+ float opening=1.-smoothstep(.72,1.,length(vec2(lipP.x/(21.+speech*3.+mouthShape.z*9.-mouthShape.y*8.),seam/(.42+speech*5.9*(1.-mouthShape.w*.5)))));
  float audible=smoothstep(.07,.30,speech);
  color.rgb=mix(color.rgb,pix(vec2(494.,233.)).rgb*.38,opening*audible*.87);
  gl_FragColor=color;
@@ -124,13 +128,13 @@ function setup(canvas,image){
  const program=gl.createProgram();gl.attachShader(program,shader(gl,gl.VERTEX_SHADER,VERT));gl.attachShader(program,shader(gl,gl.FRAGMENT_SHADER,FRAG));gl.linkProgram(program);if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));gl.useProgram(program);
  const buf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buf);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),gl.STATIC_DRAW);const a=gl.getAttribLocation(program,"position");gl.enableVertexAttribArray(a);gl.vertexAttribPointer(a,2,gl.FLOAT,false,0,0);
  const tex=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,tex);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,image);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
- const gesture=gl.getUniformLocation(program,"gesture"),bodyPose=gl.getUniformLocation(program,"bodyPose"),pose=gl.getUniformLocation(program,"pose"),facial=gl.getUniformLocation(program,"facial");
- return {render(p,f,b,g){gl.viewport(0,0,canvas.width,canvas.height);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT);gl.uniform4fv(pose,p);gl.uniform4fv(bodyPose,b);gl.uniform3fv(facial,f);gl.uniform4fv(gesture,g);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);},dispose(){gl.deleteTexture(tex);gl.deleteBuffer(buf);gl.deleteProgram(program);gl.getExtension("WEBGL_lose_context")?.loseContext();}};
+ const gesture=gl.getUniformLocation(program,"gesture"),bodyPose=gl.getUniformLocation(program,"bodyPose"),pose=gl.getUniformLocation(program,"pose"),facial=gl.getUniformLocation(program,"facial"),mouthShape=gl.getUniformLocation(program,"mouthShape");
+ return {render(p,f,b,g,m=[0,0,0,0]){gl.viewport(0,0,canvas.width,canvas.height);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT);gl.uniform4fv(pose,p);gl.uniform4fv(bodyPose,b);gl.uniform3fv(facial,f);gl.uniform4fv(gesture,g);gl.uniform4fv(mouthShape,m);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);},dispose(){gl.deleteTexture(tex);gl.deleteBuffer(buf);gl.deleteProgram(program);gl.getExtension("WEBGL_lose_context")?.loseContext();}};
 }
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 export function mountRoyePuppet(host,{profileHost,verifyPremium,assetPath="/private/royes.png",audio,getMotionState=()=>"idle",getTextActivity=()=>null,onReady=()=>{},onRelease=()=>{}}){
  if(typeof verifyPremium!=="function"||!host||!profileHost)throw Error("Verified host required");
- let speechActive=false,externalAudio=null,externalSource=null,externalAnalyser=null,externalSamples=null;
+ let speechActive=false,viseme={open:0,round:0,wide:0,teeth:0},emotion={name:'warm',gesture:'none',until:0},externalAudio=null,externalSource=null,externalAnalyser=null,externalSamples=null;
  let textReact=0;
  let motionTime=0,lastMotionFrame=null,react=0,attend=0,ponder=0;
  let generation=0,authorized=false,controller=null,objectURL="",cropURL="",canvas=null,renderer=null,raf=0,visible=true,checking=false,frameCount=0,audioCtx=null,analyser=null,samples=null,source=null,lastFrame=0,smoothed=0,snapshot={authorized:false,head:0,blink:0,mouth:0,breath:0,gaze:0,frames:0};
@@ -188,7 +192,9 @@ export function mountRoyePuppet(host,{profileHost,verifyPremium,assetPath="/priv
    nod+=react*phrasing*.75+textReact*.76;arm+=react*phrasing*.78+textReact*.75;
    shoulders+=react*.23*drift(.85,7.2)+textReact*.37;lean+=react*.22+textReact*.32;hands+=textReact*.28;legs+=textReact*.21;ankle+=react*.24*drift(.54,4.1)+textReact*.32;
   }else {smoothed=0;react=attend=ponder=textReact=0;}
-  renderer.render([yaw,head,breath,blink],[gaze,gazeY,Math.max(energy,visualSpeech)],[lean,shoulders,hands,legs],[nod,arm,ankle,calf]);frameCount++;snapshot={authorized,head,blink,mouth:Math.max(energy,visualSpeech),audioMouth:energy,visualSpeech,textPhase,textReact,breath,gaze,lean,shoulders,hands,legs,nod,arm,ankle,calf,react,attend,ponder,frames:frameCount};
+  const emoActive=performance.now()<emotion.until;
+   if(emoActive){if(emotion.gesture==='nod')nod+=.8;if(emotion.gesture==='wave'||emotion.gesture==='gesture')arm+=.9;if(emotion.gesture==='tilt')head+=.02;if(emotion.gesture==='lean')lean+=.5;if(emotion.name==='thinking'){ponder=Math.max(ponder,.7);gazeY-=.2;}if(emotion.name==='happy'||emotion.name==='warm'){shoulders+=.25;}}
+   renderer.render([yaw,head,breath,blink],[gaze,gazeY,Math.max(energy,visualSpeech,viseme.open*.9)],[lean,shoulders,hands,legs],[nod,arm,ankle,calf],[viseme.open,viseme.round,viseme.wide,viseme.teeth]);frameCount++;snapshot={authorized,head,blink,mouth:Math.max(energy,visualSpeech),audioMouth:energy,visualSpeech,textPhase,textReact,breath,gaze,lean,shoulders,hands,legs,nod,arm,ankle,calf,react,attend,ponder,frames:frameCount};
  }
  function tick(t){raf=0;if(!still())return;if(reduced.matches){draw(t,true);return;}if(t-lastFrame>=1000/30-1){lastFrame=t;draw(t);}raf=requestAnimationFrame(tick);}
  function wake(){if(raf||!still()||!renderer)return;lastMotionFrame=null;raf=requestAnimationFrame(tick);}
@@ -218,6 +224,8 @@ export function mountRoyePuppet(host,{profileHost,verifyPremium,assetPath="/priv
   }catch{return false;}
  }
  function clearTextReaction(){textReact=0;}
+ function setViseme(v){viseme={open:clamp(Number(v?.open)||0,0,1),round:clamp(Number(v?.round)||0,0,1),wide:clamp(Number(v?.wide)||0,0,1),teeth:clamp(Number(v?.teeth)||0,0,1)};wake();}
+ function setEmotion(e){emotion={name:String(e?.emotion||'warm'),gesture:String(e?.gesture||'none'),until:performance.now()+4200};wake();}
  function setSpeechActive(value){speechActive=value===true&&authorized;if(!speechActive){smoothed=0;react=0;}wake()}
  function setSpeechAudio(element){
   if(element===externalAudio)return;
@@ -241,5 +249,5 @@ export function mountRoyePuppet(host,{profileHost,verifyPremium,assetPath="/priv
  document.addEventListener("visibilitychange",visibility);reduced.addEventListener("change",motion);
  const timer=setInterval(()=>{if(!document.hidden)void sync();},60000);
  function destroy(){clearInterval(timer);observer.disconnect();document.removeEventListener("visibilitychange",visibility);reduced.removeEventListener("change",motion);release();audioCtx?.close();}
- void sync();return Object.freeze({sync,playSample,pause,setSpeechActive,setSpeechAudio,clearTextReaction,destroy,snapshot:()=>({...snapshot})});
+ void sync();return Object.freeze({sync,playSample,pause,setSpeechActive,setSpeechAudio,setViseme,setEmotion,clearTextReaction,destroy,snapshot:()=>({...snapshot})});
 }

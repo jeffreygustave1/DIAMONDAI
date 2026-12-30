@@ -1,0 +1,74 @@
+/* ROYES neural voice. Premium-gated (existing grant, unchanged).
+   POST {text, voice?, lang?} -> MP3 chunk + viseme timeline header.
+   GET ?sample=<voiceId> -> fixed preview phrase (Premium-gated). */
+import {requirePremium,stripForSpeech,visemeTimeline,detectLanguage,voiceFor,voiceById,ROYES_VOICES,base64ToBytes} from "./_voice-shared.js";
+
+const SAMPLES={
+  en:"Hi, I am Royes. I am so happy we can finally talk like this. Tell me what we are building today, and we will get it done together.",
+  es:"Hola, soy Royes. Me alegra mucho poder hablar contigo así. Cuéntame qué vamos a crear hoy y lo hacemos juntos.",
+  ht:"Bonjou, mwen se Royes. Mwen kontan anpil nou ka pale konsa. Di m kisa n ap bati jodi a, epi n ap fè l ansanm."
+};
+
+async function synthesize(env,text,voice,lang){
+  const attempts=[
+    {model:voice.model,input:{text,speaker:voice.speaker}},
+    {model:"@cf/deepgram/aura-1",input:{text,speaker:lang==="es"||lang==="ht"?"sirena":"asteria"}},
+    {model:"@cf/myshell-ai/melotts",input:{prompt:text,lang:lang==="es"?"es":"en"}}
+  ];
+  let lastError=null;
+  for(const attempt of attempts){
+    try{
+      const result=await env.AI.run(attempt.model,attempt.input,{returnRawResponse:true});
+      if(result instanceof Response&&result.ok){
+        const buf=await result.arrayBuffer();
+        if(buf.byteLength>500)return {audio:buf,model:attempt.model};
+      }
+      if(result instanceof ArrayBuffer&&result.byteLength>500)return {audio:result,model:attempt.model};
+      if(result&&typeof result.audio==="string"&&result.audio.length>500){
+        return {audio:base64ToBytes(result.audio).buffer,model:attempt.model};
+      }
+      lastError=new Error("Empty audio from "+attempt.model);
+    }catch(error){lastError=error;}
+  }
+  throw lastError||new Error("Voice synthesis unavailable");
+}
+
+async function speakResponse(env,text,voiceId,lang){
+  const voice=voiceFor(lang,voiceId);
+  const {audio,model}=await synthesize(env,text,voice,lang);
+  const visemes=visemeTimeline(text);
+  const header=btoa(unescape(encodeURIComponent(JSON.stringify(visemes))));
+  return new Response(audio,{headers:{
+    "Content-Type":"audio/mpeg",
+    "Cache-Control":"private, no-store, max-age=0",
+    "X-Royes-Voice":voice.id,
+    "X-Royes-Model":model,
+    "X-Royes-Language":lang,
+    "X-Royes-Visemes":header,
+    "Access-Control-Expose-Headers":"X-Royes-Voice,X-Royes-Model,X-Royes-Language,X-Royes-Visemes"
+  }});
+}
+
+export async function onRequestGet({request,env}){
+  const gate=await requirePremium(request,env,"royes-voice-sample",20);
+  if(gate.error)return gate.error;
+  const url=new URL(request.url);
+  if(url.searchParams.get("voices")==="1"){
+    return Response.json({voices:ROYES_VOICES.map(v=>({id:v.id,label:v.label,lang:v.lang})),defaultVoice:"thalia",languages:["en","ht","es"]},{headers:{"Cache-Control":"private, no-store"}});
+  }
+  const voice=voiceById(url.searchParams.get("sample")||"thalia");
+  const lang=voice.lang==="es"?(url.searchParams.get("lang")==="ht"?"ht":"es"):"en";
+  try{return await speakResponse(env,SAMPLES[lang],voice.id,lang);}
+  catch{return Response.json({error:"ROYES voice is temporarily unavailable."},{status:503});}
+}
+
+export async function onRequestPost({request,env}){
+  const gate=await requirePremium(request,env,"royes-voice",60);
+  if(gate.error)return gate.error;
+  let body={};try{body=await request.json();}catch{}
+  const text=stripForSpeech(body.text).slice(0,600);
+  if(!text)return Response.json({error:"Nothing to speak."},{status:400});
+  const lang=["en","ht","es"].includes(body.lang)?body.lang:detectLanguage(text);
+  try{return await speakResponse(env,text,body.voice,lang);}
+  catch(error){return Response.json({error:"ROYES voice is temporarily unavailable.",detail:String(error?.message||error).slice(0,160)},{status:503});}
+}

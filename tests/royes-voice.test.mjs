@@ -1,0 +1,54 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {chunkSentences,stripForSpeech,visemeTimeline,detectLanguage,voiceFor,ROYES_VOICES} from "../functions/api/royes/_voice-shared.js";
+import {readFileSync} from "node:fs";
+
+test("chunking splits sentences and caps length",()=>{
+  const chunks=chunkSentences("Hello there. How are you today? "+ "word ".repeat(120));
+  assert.ok(chunks.length>=3);
+  assert.ok(chunks.every(c=>c.length<=285));
+  assert.ok(chunks[0].startsWith("Hello there."));
+});
+test("strip markdown, links, director tags",()=>{
+  assert.equal(stripForSpeech("**Hi** [there](https://x.com) [[royes emotion=warm gesture=nod]] `code`"),"Hi there code");
+});
+test("language detection en/ht/es",()=>{
+  assert.equal(detectLanguage("Hello, how are you today my friend?"),"en");
+  assert.equal(detectLanguage("Bonjou zanmi mwen, kòman ou ye jodi a? Mwen vle pale avèk ou."),"ht");
+  assert.equal(detectLanguage("Hola amiga, ¿cómo estás hoy? Quiero hablar contigo."),"es");
+});
+test("voice routing by language",()=>{
+  assert.equal(voiceFor("en","thalia").model,"@cf/deepgram/aura-2-en");
+  assert.equal(voiceFor("es","thalia").model,"@cf/deepgram/aura-2-es");
+  assert.equal(voiceFor("ht","athena").lang,"es");
+  assert.ok(ROYES_VOICES.length>=4);
+});
+test("viseme timeline shapes for exact words",()=>{
+  const {duration,events}=visemeTimeline("Mama open your mouth.");
+  assert.ok(duration>0.5);
+  assert.ok(events.some(e=>e.shape==="closed")); // M
+  assert.ok(events.some(e=>e.shape==="round"));  // o / ou
+  assert.ok(events.some(e=>e.shape==="teeth"));  // th
+  assert.ok(events.every((e,i)=>i===0||e.t>=events[i-1].t));
+});
+test("voice endpoints are Premium-gated, no fake billing change",()=>{
+  const voice=readFileSync(new URL("../functions/api/royes/voice.js",import.meta.url),"utf8");
+  const transcribe=readFileSync(new URL("../functions/api/royes/transcribe.js",import.meta.url),"utf8");
+  assert.match(voice,/requirePremium/);
+  assert.match(voice,/synthesize/);
+  assert.match(transcribe,/whisper-large-v3-turbo/);
+});
+test("client uses neural voice, device TTS fallback only in call",()=>{
+  const client=readFileSync(new URL("../diamond-royes-voice.js",import.meta.url),"utf8");
+  const call=readFileSync(new URL("../diamond-royce-call.js",import.meta.url),"utf8");
+  assert.match(client,/\/api\/royes\/voice/);
+  assert.match(client,/recordAndTranscribe/);
+  assert.match(call,/DiamondRoyesVoice/);
+  assert.doesNotMatch(call,/neural voice is not connected/);
+});
+test("puppet has viseme mouth shapes",()=>{
+  const puppet=readFileSync(new URL("../assets/royes/approved-puppet.mjs",import.meta.url),"utf8");
+  assert.match(puppet,/mouthShape/);
+  assert.match(puppet,/setViseme/);
+  assert.match(puppet,/setEmotion/);
+});

@@ -1,4 +1,4 @@
-import {mountRoyePuppet} from "./approved-puppet.mjs?v=grounded-text-reaction-6";
+import {mountRoyePuppet} from "./approved-puppet.mjs?v=royes-voice-1";
 export function mountApprovedWorkspace({legacy,mainHost,previewHost,center,isPremium,getMemberKey,onPortrait,verifyPremium}){
  const doc=mainHost.ownerDocument,stage=doc.createElement("div"),profile=doc.createElement("div");
  stage.className="royes-approved-background";stage.setAttribute("aria-hidden","true");
@@ -88,5 +88,5 @@ export function mountApprovedWorkspace({legacy,mainHost,previewHost,center,isPre
   place();
  }
  const observer=new MutationObserver(sync);observer.observe(mainHost,{attributes:true,attributeFilter:["hidden","data-profile-open","data-call-active"]});
- sync();return Object.freeze({sync,beginTextTurn,finishTextTurn,replyTextTurn,cancelTextTurn,snapshot:()=>puppet?.snapshot(),setSpeechActive:value=>puppet?.setSpeechActive(value),setSpeechAudio:audio=>puppet?.setSpeechAudio(audio),destroy(){disposed=true;cancelTextTurn();doc.removeEventListener("visibilitychange",visibility);observer.disconnect();boundsObserver.disconnect();window.removeEventListener("resize",updateBounds);puppet?.destroy();old?.destroy();clear()}});
+ sync();return Object.freeze({sync,beginTextTurn,finishTextTurn,replyTextTurn,cancelTextTurn,snapshot:()=>puppet?.snapshot(),setSpeechActive:value=>puppet?.setSpeechActive(value),setSpeechAudio:audio=>puppet?.setSpeechAudio(audio),setViseme:v=>puppet?.setViseme?.(v),setEmotion:e=>puppet?.setEmotion?.(e),destroy(){disposed=true;cancelTextTurn();doc.removeEventListener("visibilitychange",visibility);observer.disconnect();boundsObserver.disconnect();window.removeEventListener("resize",updateBounds);puppet?.destroy();old?.destroy();clear()}});
 }
