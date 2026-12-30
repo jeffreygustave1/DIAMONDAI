@@ -90,3 +90,16 @@ test("free-tier guard caps neural voice, degrades to MeloTTS/device",()=>{
   assert.match(voice,/neuralBudget/);
   assert.match(voice,/free-fallback/);
 });
+
+test("wardrobe, glasses, book, mouth layers and daily life are wired", async () => {
+  const puppet = await readFile(new URL("../assets/royes/approved-puppet.mjs", import.meta.url), "utf8");
+  const looks = await readFile(new URL("../assets/royes/looks-data.mjs", import.meta.url), "utf8");
+  const chat = await readFile(new URL("../functions/api/chat.js", import.meta.url), "utf8");
+  for (const look of ["suit","cream","terracotta","sage"]) assert.match(puppet, new RegExp(look+":"));
+  assert.equal((looks.match(/data:image\/jpeg/g)||[]).length, 3);
+  assert.match(puppet, /Layered mouth/); assert.match(puppet, /Coarticulation/);
+  assert.match(puppet, /glassesTarget/); assert.match(puppet, /bookTarget/);
+  assert.match(puppet, /lifeNow/); assert.match(puppet, /royes-diary/);
+  assert.match(puppet, /morning work/); assert.match(puppet, /night wind-down/);
+  assert.match(chat, /glasses=off\|on/); assert.match(chat, /royesLife/);
+});

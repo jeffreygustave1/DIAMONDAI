@@ -1,12 +1,19 @@
 /* Original, private image-based 2D articulated character. No face synthesis,
    camera/microphone access, external models, or approximate "3D" claims.
    A host must provide real server authorization and revocation. */
+import {LOOK_IMAGES} from "./looks-data.mjs?v=royes-wardrobe-3";
 const EXACT_SHA="40ce40794389e82c3f9e29c6913914179115eff62f80e85063127ce417dbcef0";
 const VERT=`attribute vec2 position;varying vec2 uv;void main(){uv=vec2(position.x*.5+.5,.5-position.y*.5);gl_Position=vec4(position,0.,1.);}`;
 const FRAG=`
 precision highp float;
 varying vec2 uv;
-uniform sampler2D portrait;
+uniform sampler2D portrait;uniform sampler2D portraitB;
+uniform float fade;uniform vec2 cropA;uniform vec2 cropB;
+uniform vec4 mouthLm; // mouth x,y, half-width, chin y (normalized)
+uniform vec4 eyesLm; // eye1 x,y eye2 x,y
+uniform vec4 glassLm; // glasses center x,y radius x,y
+uniform vec4 state; // glassesOff, bookHeld, handRaise, suitAmount
+uniform vec4 bookPos; // rest x,y held x,y
 uniform vec4 pose; // yaw, tilt radians, breath, blink
 uniform vec4 bodyPose; // torso lean, shoulder shift, hands rest, ankles flex
 uniform vec4 gesture; // nod, arm emphasis, free foot pivot, grounded calf
@@ -15,7 +22,8 @@ uniform vec4 mouthShape; // viseme open, round, wide, teeth
 uniform vec2 expression; // soft smile amount, warm glow
 const vec2 DIM=vec2(1024.,1536.);
 float bell(vec2 p,vec2 center,vec2 radius){vec2 q=(p-center)/radius;return exp(-dot(q,q)*2.);}
-vec4 pix(vec2 p){return texture2D(portrait,clamp(p/DIM,0.,1.));}
+vec4 pix(vec2 p){vec2 q=p/DIM;vec4 a=texture2D(portrait,clamp(vec2(q.x*cropA.x+cropA.y,q.y),0.,1.));
+ if(fade<=.001)return a;vec4 b=texture2D(portraitB,clamp(vec2(q.x*cropB.x+cropB.y,q.y),0.,1.));return mix(a,b,fade);}
 float mask(vec2 p,vec2 center,vec2 radius){return 1.-smoothstep(.65,1.,length((p-center)/radius));}
 float limb(vec2 p,vec2 a,vec2 b,float r){
  vec2 d=b-a;float t=clamp(dot(p-a,d)/dot(d,d),0.,1.);
@@ -32,14 +40,19 @@ void main(){
  // Hips and chair are stable. Shared posture bends from the seated waist,
  // so shoulders, neck and head follow together rather than sliding apart.
  vec2 orig=p;
+ vec4 bp=bodyPose*state.w;vec4 gt=gesture*state.w; // suit body warp only on suit
+ // Gentle whole-frame life for portrait looks: breath sway, lean, nod.
+ float sway=(1.-state.w);
+ p.x+=sway*(bp.x*0.+pose.z*1.6+bodyPose.x*2.2);
+ p.y+=sway*(pose.z*2.0-gesture.x*1.6);
+ p=turn(p,vec2(512.,900.),sway*(pose.y*.55+bodyPose.x*.004));
  // The unchanged chair/background and planted shoe need only one texture
  // sample. Branches are coherent image bands, avoiding per-pixel limb math.
- if(orig.x<150.||orig.x>900.||orig.y>1490.){gl_FragColor=pix(p);return;}
  if(orig.y<850.){
  float upper=mask(p,vec2(520.,369.),vec2(355.,481.))*(1.-smoothstep(660.,810.,p.y));
  float neck=mask(p,vec2(512.,280.),vec2(220.,285.));
- p=turn(p,vec2(518.,760.),bodyPose.x*.020*upper);
- p.x-=bodyPose.x*2.8*neck;
+ p=turn(p,vec2(518.,760.),bp.x*.020*upper);
+ p.x-=bp.x*2.8*neck;
  if(orig.y>280.){
  float shoulderL=mask(orig,vec2(355.,442.),vec2(111.,147.));
  float shoulderR=mask(orig,vec2(686.,440.),vec2(110.,142.));
@@ -49,14 +62,14 @@ void main(){
  float foreL=limb(orig,vec2(306.,674.),vec2(487.,739.),57.);
  float foreR=limb(orig,vec2(769.,655.),vec2(651.,748.),55.);
  float hands=mask(orig,vec2(578.,755.),vec2(127.,67.));
- p.y-=bodyPose.y*(3.4*shoulderL-3.1*shoulderR+1.6*torso);
- p.x-=bodyPose.y*(2.2*elbowL-2.2*elbowR);
- p.y-=bodyPose.z*(3.0*(foreL+foreR)+3.6*hands);
- p.x-=bodyPose.z*(2.0*(foreL+foreR)+2.4*hands);
+ p.y-=bp.y*(3.4*shoulderL-3.1*shoulderR+1.6*torso);
+ p.x-=bp.y*(2.2*elbowL-2.2*elbowR);
+ p.y-=bp.z*(3.0*(foreL+foreR)+3.6*hands);
+ p.x-=bp.z*(2.0*(foreL+foreR)+2.4*hands);
  // Gentle resting-hand emphasis propagates from each elbow; hands overlap
  // in the original image and move together to preserve their silhouette.
  float arm=max(max(foreL,foreR),hands);
- p.y-=gesture.y*3.4*arm;p.x-=gesture.y*1.8*arm;
+ p.y-=gt.y*3.4*arm;p.x-=gt.y*1.8*arm;
  }
  }
  // Crossed leg: proximal knee is the pivot; gradual arc through thigh,
@@ -66,46 +79,46 @@ void main(){
  float shin=limb(orig,vec2(555.,944.),vec2(663.,1216.),81.);
  float freeFoot=limb(orig,vec2(663.,1216.),vec2(751.,1437.),68.);
  float freeLeg=max(upperCross*.63,max(shin,freeFoot));
- p=turn(p,vec2(535.,838.),bodyPose.w*.007*freeLeg);
- p=turn(p,vec2(668.,1221.),gesture.z*.013*freeFoot);
+ p=turn(p,vec2(535.,838.),bp.w*.007*freeLeg);
+ p=turn(p,vec2(668.,1221.),gt.z*.013*freeFoot);
  float calf=limb(orig,vec2(464.,1020.),vec2(329.,1326.),66.)*(1.-smoothstep(1270.,1390.,orig.y));
- p.x-=gesture.w*2.0*calf;p.y-=gesture.w*1.0*calf;
+ p.x-=gt.w*2.0*calf;p.y-=gt.w*1.0*calf;
  }
  // Shoulder and torso breathing has local weights; the outer chair remains anchored.
  if(orig.y<740.){
  float breathing=bell(p,vec2(514.,510.),vec2(214.,210.))*(1.-smoothstep(600.,740.,p.y));
  p.y+=pose.z*4.4*breathing;p.x+=(p.x-514.)*pose.z*.006*breathing;
  float hair=bell(p,vec2(392.,300.),vec2(95.,230.))+bell(p,vec2(628.,300.),vec2(95.,230.));
- p.x+=pose.z*1.5*hair+bodyPose.x*1.8*hair;p.y+=pose.z*1.1*hair;
+ p.x+=pose.z*1.5*hair+bp.x*1.8*hair;p.y+=pose.z*1.1*hair;
  }
  // Neck-centered articulated image-plane head pose. Smooth spatial falloff into neck and hair.
  if(orig.y<490.){
  float w=bell(p,vec2(507.,208.),vec2(240.,243.))*(1.-smoothstep(295.,485.,p.y));
  vec2 pivot=vec2(515.,330.),q=p-pivot;
- p.y-=gesture.x*2.4*w;
+ p.y-=gt.x*2.4*w;
  float ang=-pose.y*w,c=cos(ang),s=sin(ang);
  p=pivot+mat2(c,-s,s,c)*q;
  p.x-=pose.x*2.2*w;
  }
- // No facial math outside the finite facial area.
- if(p.y>365.||p.x<315.||p.x>685.){gl_FragColor=pix(p);return;}
- // Small face yaw distortion moves the visible features without panning the body.
- float face=bell(p,vec2(500.,202.),vec2(92.,126.));
- p.x+=(p.x-500.)*pose.x*.011*face;
- vec2 e1=vec2(451.,169.),e2=vec2(523.,158.);
- float eye1=mask(p,e1,vec2(20.0,11.6)),eye2=mask(p,e2,vec2(20.0,11.6));
+ vec2 e1=eyesLm.xy*DIM,e2=eyesLm.zw*DIM;
+ vec2 mouth=mouthLm.xy*DIM;float mouthHW=mouthLm.z*DIM.x;
+ float face=bell(p,mouth+vec2(0.,-mouthHW*.55),vec2(mouthHW*2.6,mouthHW*3.4));
+ p.x+=(p.x-mouth.x)*pose.x*.011*face;
+ float eye1=mask(p,e1,vec2(mouthHW*.62,mouthHW*.36)),eye2=mask(p,e2,vec2(mouthHW*.62,mouthHW*.36));
  p.x-=facial.x*1.45*(eye1+eye2)*(1.-pose.w);
  p.y-=facial.y*.8*(eye1+eye2)*(1.-pose.w);
  // Lip articulation is bounded and derives only from actual measured playback.
- vec2 mouth=vec2(494.,232.);
- float speech=clamp(max(facial.z,mouthShape.x),0.,1.),lip=bell(p,mouth,vec2(43.,19.));
- // Viseme shaping: round narrows+protrudes, wide stretches corners, teeth flattens.
- p.x=mouth.x+(p.x-mouth.x)*(1.+(mouthShape.z*.22-mouthShape.y*.20)*lip);
- p.y=mouth.y+(p.y-mouth.y)/(1.+speech*.50*lip*(1.-mouthShape.w*.45));
- // Soft living smile: corners lift, cheeks warm — never a frozen mouth.
- float corner=bell(p,vec2(468.,234.),vec2(17.,10.))+bell(p,vec2(520.,234.),vec2(17.,10.));
- p.y+=expression.x*2.0*corner;
- p.y+=mouthShape.y*2.2*lip;
+ float speech=clamp(max(facial.z,mouthShape.x),0.,1.),lip=bell(p,mouth,vec2(mouthHW*1.35,mouthHW*.62));
+ // Whole mouth moves like a person: jaw drops (chin follows), corners travel
+ // with wide/round, upper lip lifts a touch. No pry-open stretch warp.
+ float jaw=speech*(1.-mouthShape.w*.35);
+ float jawZone=mask(p,vec2(mouth.x,mouth.y+mouthHW*.95),vec2(mouthHW*1.5,mouthHW*1.15));
+ p.y-=jaw*mouthHW*.34*jawZone; // sample higher => chin/jaw visually drops
+ p.x=mouth.x+(p.x-mouth.x)*(1.+(mouthShape.z*.10-mouthShape.y*.16)*lip);
+ float corner=bell(p,mouth+vec2(-mouthHW*.82,mouthHW*.06),vec2(mouthHW*.5,mouthHW*.3))
+             +bell(p,mouth+vec2(mouthHW*.82,mouthHW*.06),vec2(mouthHW*.5,mouthHW*.3));
+ p.y+=expression.x*mouthHW*.07*corner*(1.-speech*.5);
+ p.y-=mouthShape.y*mouthHW*.10*lip; // rounded lips come forward/down slightly
  vec4 color=pix(p);
  // Brief blink closes eyelids locally inside the glasses. Sample existing
  // surrounding skin color; do not alter the rest of the face or lens frame.
@@ -121,30 +134,131 @@ void main(){
  }
  // A subtle opening on the existing lip seam, not an invented talking face.
  // No mouth motion in the absence of actual playing audio or on reduced motion.
- vec2 lipP=p-mouth;float seam=lipP.y+lipP.x*.085-1.0;
- float opening=1.-smoothstep(.72,1.,length(vec2(lipP.x/(21.+speech*3.+mouthShape.z*9.-mouthShape.y*8.),seam/(.42+speech*4.3*(1.-mouthShape.w*.5)))));
- float audible=smoothstep(.07,.30,speech);
- color.rgb=mix(color.rgb,pix(vec2(494.,233.)).rgb*.38,opening*audible*.87);
- float cheek=bell(p,vec2(452.,218.),vec2(30.,20.))+bell(p,vec2(540.,218.),vec2(30.,20.));
+ // Layered mouth: cavity, upper teeth, tongue hint, upper+lower lips with
+ // moving corners — drawn over her own lips, scaled by speech energy.
+ {
+  vec2 q=vec2((p.x-mouth.x)/mouthHW,(p.y-mouth.y)/mouthHW);
+  q.y-=jaw*.16; // cavity center follows jaw
+  float wf=1.+mouthShape.z*.22-mouthShape.y*.30; // wide vs round
+  float openH=.05+speech*.52*(1.-mouthShape.w*.30);
+  float smileCurve=expression.x*.10*(q.x*q.x-.35);
+  vec2 mq=vec2(q.x/wf,q.y-smileCurve*(1.-speech*.6));
+  float outer=1.-smoothstep(.86,1.02,length(vec2(mq.x,mq.y/(openH+.30))));
+  float cavity=1.-smoothstep(.78,.98,length(vec2(mq.x*.96,mq.y/max(openH,.05))));
+  vec3 lipCol=pix(mouth+vec2(0.,-mouthHW*.10)).rgb;
+  lipCol=mix(lipCol,vec3(.62,.30,.28),.38);
+  vec3 mouthCol=lipCol*(0.92+.16*(1.-smoothstep(-.4,.4,mq.y))); // lower lip catches light
+  float audible=smoothstep(.04,.22,speech);
+  // interior: dark depth, teeth band up top, tongue low
+  vec3 inner=vec3(.16,.05,.045);
+  float teethBand=smoothstep(-openH*.95,-openH*.55,mq.y)*(1.-smoothstep(-openH*.15,openH*.25,mq.y));
+  inner=mix(inner,vec3(.96,.93,.86),teethBand*clamp(.35+mouthShape.w*.65+speech*.4,0.,1.));
+  float tongue=smoothstep(openH*.15,openH*.75,mq.y);
+  inner=mix(inner,vec3(.55,.22,.22),tongue*.75);
+  mouthCol=mix(mouthCol,inner,cavity*audible);
+  // lip seam when closed/closing (m,b,p land shut)
+  float seam=exp(-pow(mq.y/(.035+speech*.05),2.))*(1.-smoothstep(.75,1.,abs(mq.x)));
+  mouthCol=mix(mouthCol,lipCol*.55,seam*(1.-audible*.7));
+  color.rgb=mix(color.rgb,mouthCol,outer*clamp(.25+audible*.75,0.,1.));
+ }
+ float cheek=bell(p,mouth+vec2(-mouthHW*1.35,-mouthHW*.45),vec2(mouthHW*.95,mouthHW*.62))+bell(p,mouth+vec2(mouthHW*1.35,-mouthHW*.45),vec2(mouthHW*.95,mouthHW*.62));
  color.rgb+=vec3(.045,.018,.0)*cheek*expression.x;
- color.rgb*=vec3(1.045,1.012,.965); // warm friendly grade, not corporate flat
+ color.rgb*=vec3(1.045,1.012,.965);
  color.rgb+=vec3(.020,.010,.0)*expression.y;
+ // --- Glasses: she removes them herself. Original frames are inpainted out
+ // (skin/hair sampled just outside the ring) as the drawn pair lifts away.
+ {
+  vec2 gc=glassLm.xy*DIM;vec2 gr=glassLm.zw*DIM;
+  vec2 g1=gc+vec2(-gr.x*.62,0.),g2=gc+vec2(gr.x*.62,0.);
+  float ring1=abs(length((p-g1)/vec2(gr.x*.58,gr.y))-1.);
+  float ring2=abs(length((p-g2)/vec2(gr.x*.58,gr.y))-1.);
+  float bridge=length(p-gc)/ (gr.x*.35);
+  float frameMask=(1.-smoothstep(.05,.16,min(ring1,ring2)))+ (1.-smoothstep(.7,1.,bridge))*.8;
+  frameMask=clamp(frameMask,0.,1.)*smoothstep(.02,.35,state.x);
+  if(frameMask>.001){
+   vec4 skin=pix(p+vec2(0.,gr.y*.85)); // cheek/forehead skin below/above ring
+   vec4 skin2=pix(p+vec2(sign(p.x-gc.x)*gr.x*.5,gr.y*.4));
+   color=mix(color,mix(skin,skin2,.45),frameMask*.96);
+  }
+  // Drawn glasses travel face -> hand/chair rest as state.x goes 0->1.
+  float t=state.x;float ease=t*t*(3.-2.*t);
+  vec2 rest=vec2(.795,.735)*DIM;
+  vec2 dc=mix(gc,rest,ease)+vec2(0.,-sin(ease*3.14159)*gr.y*1.1); // lift arc
+  float ang=ease*.38;vec2 dp=turn(p,dc,ang)-dc;
+  float sc=mix(1.,.82,ease);
+  vec2 d1=vec2(-gr.x*.62,0.)*sc,d2=vec2(gr.x*.62,0.)*sc;
+  float dr1=abs(length((dp-d1)/ (vec2(gr.x*.58,gr.y)*sc))-1.);
+  float dr2=abs(length((dp-d2)/ (vec2(gr.x*.58,gr.y)*sc))-1.);
+  float dBridge=(1.-smoothstep(.6,1.,length(dp/(vec2(gr.x*.34,gr.y*.16)*sc))));
+  float temple=(1.-smoothstep(.02,.09,abs(dp.y+gr.y*.25*sc)/gr.y))*
+    smoothstep(gr.x*1.05,gr.x*1.2,abs(dp.x))*(1.-smoothstep(gr.x*1.55,gr.x*1.75,abs(dp.x)));
+  float drawn=clamp((1.-smoothstep(.045,.13,min(dr1,dr2)))+dBridge+temple*(1.-ease),0.,1.);
+  float lens=clamp((1.-smoothstep(.9,1.,length((dp-d1)/(vec2(gr.x*.58,gr.y)*sc))))+
+                   (1.-smoothstep(.9,1.,length((dp-d2)/(vec2(gr.x*.58,gr.y)*sc)))),0.,1.);
+  color.rgb=mix(color.rgb,vec3(1.02,.98,.94),lens*.06);
+  color.rgb=mix(color.rgb,vec3(.23,.13,.08),drawn*.92);
+ }
+ // --- Her book: rests on the chair beside her; she picks it up and holds it.
+ {
+  float t=state.y;float ease=t*t*(3.-2.*t);
+  vec2 bc=mix(bookPos.xy,bookPos.zw,ease)*DIM;
+  bc.y-=sin(ease*3.14159)*46.;
+  float ang=mix(-.14,.06,ease);
+  vec2 bp=turn(p,bc,ang)-bc;
+  vec2 half=vec2(74.,98.);
+  // soft contact shadow
+  float shadow=1.-smoothstep(.7,1.15,length((p-bc-vec2(10.,half.y*.92))/vec2(half.x*1.25,26.)));
+  color.rgb*=1.-shadow*.28;
+  vec2 d=abs(bp)-half;
+  float box=length(max(d,0.))+min(max(d.x,d.y),0.);
+  float inside=1.-smoothstep(-2.,1.5,box);
+  if(inside>.001){
+   vec3 cover=mix(vec3(.36,.16,.14),vec3(.48,.22,.17),smoothstep(-half.x,half.x,bp.x));
+   vec3 pages=vec3(.93,.88,.76);
+   vec3 bookCol=cover;
+   float pageEdge=smoothstep(half.x-13.,half.x-9.,bp.x);
+   bookCol=mix(bookCol,pages,pageEdge);
+   float spine=1.-smoothstep(-half.x+12.,-half.x+16.,bp.x);
+   bookCol=mix(bookCol,cover*.62,spine);
+   float band=exp(-pow((bp.y+half.y*.52)/5.,2.))+exp(-pow((bp.y-half.y*.55)/5.,2.));
+   bookCol+=vec3(.30,.22,.08)*band; // gilt bands
+   float title=smoothstep(.55,.9,sin(bp.y*.55)*sin(bp.x*.3))*
+     (1.-smoothstep(half.x*.45,half.x*.6,abs(bp.x)))*(1.-smoothstep(half.y*.3,half.y*.42,abs(bp.y+half.y*.1)));
+   bookCol=mix(bookCol,vec3(.85,.70,.42),title*.5);
+   float sheen=(1.-smoothstep(-half.x,half.x,bp.x+bp.y*.6))*.10;
+   color.rgb=mix(color.rgb,bookCol+sheen,inside);
+  }
+ }
  gl_FragColor=color;
 }
 `;
 function shader(gl,type,source){const sh=gl.createShader(type);gl.shaderSource(sh,source);gl.compileShader(sh);if(!gl.getShaderParameter(sh,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(sh));return sh;}
+function makeTex(gl,image){const tex=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,tex);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,image);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);return tex;}
 function setup(canvas,image){
  const gl=canvas.getContext("webgl",{alpha:true,premultipliedAlpha:false,antialias:false,preserveDrawingBuffer:true,powerPreference:"low-power"});if(!gl)throw Error("WebGL unavailable");
  const program=gl.createProgram();gl.attachShader(program,shader(gl,gl.VERTEX_SHADER,VERT));gl.attachShader(program,shader(gl,gl.FRAGMENT_SHADER,FRAG));gl.linkProgram(program);if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));gl.useProgram(program);
  const buf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buf);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),gl.STATIC_DRAW);const a=gl.getAttribLocation(program,"position");gl.enableVertexAttribArray(a);gl.vertexAttribPointer(a,2,gl.FLOAT,false,0,0);
- const tex=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,tex);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,image);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
- const gesture=gl.getUniformLocation(program,"gesture"),bodyPose=gl.getUniformLocation(program,"bodyPose"),pose=gl.getUniformLocation(program,"pose"),facial=gl.getUniformLocation(program,"facial"),mouthShape=gl.getUniformLocation(program,"mouthShape"),expression=gl.getUniformLocation(program,"expression");
- return {render(p,f,b,g,m=[0,0,0,0],e=[.45,.5]){gl.viewport(0,0,canvas.width,canvas.height);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT);gl.uniform4fv(pose,p);gl.uniform4fv(bodyPose,b);gl.uniform3fv(facial,f);gl.uniform4fv(gesture,g);gl.uniform4fv(mouthShape,m);gl.uniform2fv(expression,e);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);},dispose(){gl.deleteTexture(tex);gl.deleteBuffer(buf);gl.deleteProgram(program);gl.getExtension("WEBGL_lose_context")?.loseContext();}};
+ const texA=makeTex(gl,image);let texB=makeTex(gl,image);
+ const U=n=>gl.getUniformLocation(program,n);
+ const loc={gesture:U("gesture"),bodyPose:U("bodyPose"),pose:U("pose"),facial:U("facial"),mouthShape:U("mouthShape"),expression:U("expression"),fade:U("fade"),cropA:U("cropA"),cropB:U("cropB"),mouthLm:U("mouthLm"),eyesLm:U("eyesLm"),glassLm:U("glassLm"),state:U("state"),bookPos:U("bookPos"),portrait:U("portrait"),portraitB:U("portraitB")};
+ return {
+  setTextureB(img){const old=texB;texB=makeTex(gl,img);gl.deleteTexture(old);},
+  commitBtoA(img){const old=texA;/* swap by re-upload */gl.bindTexture(gl.TEXTURE_2D,texA);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,img);},
+  render(p,f,b,g,m,e,x){gl.viewport(0,0,canvas.width,canvas.height);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT);
+   gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,texA);gl.uniform1i(loc.portrait,0);
+   gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,texB);gl.uniform1i(loc.portraitB,1);
+   gl.uniform4fv(loc.pose,p);gl.uniform4fv(loc.bodyPose,b);gl.uniform3fv(loc.facial,f);gl.uniform4fv(loc.gesture,g);
+   gl.uniform4fv(loc.mouthShape,m);gl.uniform2fv(loc.expression,e);
+   gl.uniform1f(loc.fade,x.fade);gl.uniform2fv(loc.cropA,x.cropA);gl.uniform2fv(loc.cropB,x.cropB);
+   gl.uniform4fv(loc.mouthLm,x.mouthLm);gl.uniform4fv(loc.eyesLm,x.eyesLm);gl.uniform4fv(loc.glassLm,x.glassLm);
+   gl.uniform4fv(loc.state,x.state);gl.uniform4fv(loc.bookPos,x.bookPos);
+   gl.drawArrays(gl.TRIANGLE_STRIP,0,4);},
+  dispose(){gl.deleteTexture(texA);gl.deleteTexture(texB);gl.deleteBuffer(buf);gl.deleteProgram(program);gl.getExtension("WEBGL_lose_context")?.loseContext();}};
 }
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 export function mountRoyePuppet(host,{profileHost,verifyPremium,assetPath="/private/royes.png",audio,getMotionState=()=>"idle",getTextActivity=()=>null,onReady=()=>{},onRelease=()=>{}}){
  if(typeof verifyPremium!=="function"||!host||!profileHost)throw Error("Verified host required");
- let speechActive=false,viseme={open:0,round:0,wide:0,teeth:0},emotion={name:'warm',gesture:'none',until:0},externalAudio=null,externalSource=null,externalAnalyser=null,externalSamples=null;
+ let speechActive=false,viseme={open:0,round:0,wide:0,teeth:0},visemeTarget={open:0,round:0,wide:0,teeth:0},emotion={name:'warm',gesture:'none',until:0},externalAudio=null,externalSource=null,externalAnalyser=null,externalSamples=null;
  let textReact=0;
  let motionTime=0,lastMotionFrame=null,react=0,attend=0,ponder=0;
  let smile=.5,gazeX=0,gazeYv=0,gazeTX=0,gazeTY=0,nextSaccade=0,frameEMA=16,quality=1;
@@ -158,6 +272,62 @@ export function mountRoyePuppet(host,{profileHost,verifyPremium,assetPath="/priv
   folded:{lean:.05,shoulders:.45,hands:.85,legs:.6,ankle:.3,calf:.2,head:.002},
   hair:{lean:.2,shoulders:.55,hands:.2,legs:.5,ankle:.25,calf:.15,head:.018}};
  let poseName="relaxed",pose={...POSES.relaxed},nextPoseAt=14,mood="warm";
+ // ---- Wardrobe: 4 looks. Suit = serious/work, others warm casual. ----
+ const LOOKS={
+  suit:{label:"Suit",crop:[1,0],mouth:[.482,.151,.032,.185],eyes:[.440,.110,.511,.103],glass:[.476,.106,.052,.024],book:[.84,.70,.52,.60]},
+  cream:{label:"Cream knit",crop:[.8333,.0833],mouth:[.534,.454,.080,.536],eyes:[.494,.321,.666,.352],glass:[.584,.335,.095,.052],book:[.83,.84,.50,.86]},
+  terracotta:{label:"Terracotta wrap",crop:[.8333,.0833],mouth:[.483,.424,.084,.491],eyes:[.446,.300,.600,.327],glass:[.534,.314,.092,.050],book:[.83,.84,.50,.86]},
+  sage:{label:"Sage cardigan",crop:[.8333,.0833],mouth:[.492,.461,.074,.544],eyes:[.458,.326,.629,.366],glass:[.546,.340,.095,.052],book:[.83,.84,.50,.86]}};
+ const lookImages={};let lookName="suit",lookFrom="suit",lookFade=1,lookImagesReady=false;
+ let glassesOff=0,glassesTarget=0,bookHeld=0,bookTarget=0,handRaise=0;
+ let nextLifeShift=40,lifeAction=null,lifeActionUntil=0;
+ // ---- Daily life engine (her simulated life inside Diamond) ----
+ const BOOKS=["a novel about a lighthouse keeper","poems by a Haitian writer","a book on how habits form","a travel memoir about the Caribbean","a mystery set in New Orleans"];
+ function lifeNow(date=new Date()){
+  const h=date.getHours()+date.getMinutes()/60,day=date.getDate();
+  if(h>=5&&h<8)return{activity:"waking up with coffee",look:"cream",pose:"relaxed",glasses:0,book:0,energy:.55,mood:"calm",next:"getting ready for morning work",light:.75};
+  if(h>=8&&h<12)return{activity:"morning work",look:"suit",pose:"leanIn",glasses:0,book:0,energy:.85,mood:"serious",next:"a midday break with her book",light:.45};
+  if(h>=12&&h<14)return{activity:"midday break, reading",look:"terracotta",pose:"crossed",glasses:0,book:1,energy:.7,mood:"warm",next:"afternoon work",light:.6};
+  if(h>=14&&h<18)return{activity:"afternoon work",look:day%2?"suit":"terracotta",pose:"folded",glasses:0,book:0,energy:.8,mood:"thinking",next:"winding down for the evening",light:.5};
+  if(h>=18&&h<22)return{activity:"evening relax time",look:"sage",pose:"leanBack",glasses:day%2?1:0,book:day%3?1:0,energy:.6,mood:"happy",next:"night wind-down",light:.85};
+  return{activity:"night wind-down",look:"sage",pose:"crossed",glasses:1,book:1,energy:.35,mood:"calm",next:"sleep, then coffee in the morning",light:1};
+ }
+ let life=lifeNow(),lifeKey="";
+ function diary(entry){
+  try{const today=new Date().toDateString();let d=JSON.parse(localStorage.getItem("royes-diary")||"{}");
+   if(d.date!==today)d={date:today,entries:[]};
+   if(!d.entries.includes(entry)){d.entries.push(entry);d.entries=d.entries.slice(-8);localStorage.setItem("royes-diary",JSON.stringify(d));}
+  }catch{}
+ }
+ function applyLife(force=false){
+  const next=lifeNow(),key=next.activity;
+  if(!force&&key===lifeKey)return;life=next;lifeKey=key;
+  mood=life.mood;glassesTarget=life.glasses;bookTarget=life.book;choosePose(life.pose);
+  const stored=(()=>{try{return localStorage.getItem("royes-look")}catch{return null}})();
+  if(!stored||force)setLook(life.look,{byHer:true});
+  const book=BOOKS[new Date().getDate()%BOOKS.length];
+  diary(life.activity==="midday break, reading"||life.activity==="night wind-down"
+    ?`Reading ${book}.`:`${life.activity[0].toUpperCase()+life.activity.slice(1)} — feeling ${life.mood}.`);
+ }
+ function lifeContext(){
+  let entries=[];try{entries=JSON.parse(localStorage.getItem("royes-diary")||"{}").entries||[]}catch{}
+  return{activity:life.activity,next:life.next,energy:life.energy,mood,look:lookName,
+   glasses:glassesTarget?"off":"on",book:bookTarget?"holding her book":"book beside her",
+   diary:entries.slice(-4),localTime:new Date().toLocaleTimeString([],{hour:"numeric",minute:"2-digit"})};
+ }
+ async function loadLookImages(){
+  if(lookImagesReady)return;lookImagesReady=true;
+  const names=["cream","terracotta","sage"];
+  await Promise.all(names.map((n,i)=>new Promise(res=>{const img=new Image();img.onload=()=>{lookImages[n]=img;res()};img.onerror=res;img.src=LOOK_IMAGES[i];})));
+ }
+ function setLook(name,{byHer=false,member=false}={}){
+  if(!LOOKS[name]||name===lookName&&lookFade>=1)return false;
+  if(member){try{localStorage.setItem("royes-look",name)}catch{}}
+  const target=lookImages[name]||(name==="suit"?lookImages.suit:null);
+  if(!target){void loadLookImages().then(()=>setLook(name,{byHer,member}));return true;}
+  if(renderer)renderer.setTextureB(target);
+  lookFrom=lookName;lookName=name;lookFade=0;wake();return true;
+ }
  try{mood=sessionStorage.getItem("royes-mood")||"warm";}catch{}
  function choosePose(forced){
   const byMood={happy:["crossed","leanIn","relaxed"],warm:["relaxed","crossed","hair","leanIn"],
@@ -172,7 +342,7 @@ export function mountRoyePuppet(host,{profileHost,verifyPremium,assetPath="/priv
  const reduced=matchMedia("(prefers-reduced-motion: reduce)");
  const still=()=>authorized&&!document.hidden&&visible;
  function release(){
-  speechActive=false;setSpeechAudio(null);react=attend=ponder=textReact=0;motionTime=0;lastMotionFrame=null;generation++;controller?.abort();controller=null;authorized=false;cancelAnimationFrame(raf);raf=0;renderer?.dispose();renderer=null;host.replaceChildren();profileHost.replaceChildren();canvas=null;audio?.pause();if(cropURL)URL.revokeObjectURL(cropURL);cropURL="";onRelease();if(objectURL)URL.revokeObjectURL(objectURL);objectURL="";snapshot={authorized:false,head:0,blink:0,mouth:0,breath:0,gaze:0,frames:frameCount};
+  speechActive=false;viseme={open:0,round:0,wide:0,teeth:0};visemeTarget={...viseme};setSpeechAudio(null);react=attend=ponder=textReact=0;motionTime=0;lastMotionFrame=null;generation++;controller?.abort();controller=null;authorized=false;cancelAnimationFrame(raf);raf=0;renderer?.dispose();renderer=null;host.replaceChildren();profileHost.replaceChildren();canvas=null;audio?.pause();if(cropURL)URL.revokeObjectURL(cropURL);cropURL="";onRelease();if(objectURL)URL.revokeObjectURL(objectURL);objectURL="";snapshot={authorized:false,head:0,blink:0,mouth:0,breath:0,gaze:0,frames:frameCount};
  }
  function draw(t,staticPose=false){
   if(!renderer||!authorized)return;
@@ -245,7 +415,41 @@ export function mountRoyePuppet(host,{profileHost,verifyPremium,assetPath="/priv
     emotion.name==='serious'?.3:emotion.name==='concerned'?.35:.62;
    smile=dt?approach(smile,env>0?smileTarget:(attend>.5?.68:.55),2.2):smile;
    hands+=react*.45;shoulders+=react*.18*Math.sin(seconds*2.3); // talking hands follow emphasis
-   renderer.render([yaw,head,breath,blink],[gaze,gazeY,Math.max(energy,visualSpeech,viseme.open*.9)],[lean,shoulders,hands,legs],[nod,arm,ankle,calf],[viseme.open,viseme.round,viseme.wide,viseme.teeth],[smile,.55]);frameCount++;snapshot={authorized,head,blink,smile,pose:poseName,mood,mouth:Math.max(energy,visualSpeech),audioMouth:energy,visualSpeech,textPhase,textReact,breath,gaze,lean,shoulders,hands,legs,nod,arm,ankle,calf,react,attend,ponder,frames:frameCount};
+   // Coarticulation: lips glide between shapes, never snap or pry.
+   if(dt){for(const k of["open","round","wide","teeth"]){
+     const rate=k==="open"?(visemeTarget.open>viseme.open?16:13):7;
+     viseme[k]+=(visemeTarget[k]-viseme[k])*(1-Math.exp(-dt*rate));}}
+   // Glasses/book transitions + hand rising to temple / to the book.
+   if(dt&&!staticPose){
+     const beforeG=glassesOff,beforeB=bookHeld;
+     glassesOff=approach(glassesOff,glassesTarget,.75);
+     bookHeld=approach(bookHeld,bookTarget,.65);
+     handRaise=approach(handRaise,Math.max(Math.abs(glassesOff-beforeG)*22,Math.abs(bookHeld-beforeB)*16,lifeAction==="sip"?.8:0),3.2);
+     if(seconds>=nextLifeShift){ // small autonomous life shifts
+       nextLifeShift=seconds+35+Math.random()*50;
+       const acts=["sip","stretch","read","glasses","book"];
+       lifeAction=acts[Math.floor(Math.random()*acts.length)];lifeActionUntil=seconds+4;
+       if(lifeAction==="read")bookTarget=1;
+       if(lifeAction==="glasses")glassesTarget=glassesTarget?0:1;
+       if(lifeAction==="book")bookTarget=bookTarget?0:1;
+       if(lifeAction==="stretch")choosePose("leanBack");
+     }
+     if(lifeAction&&seconds>lifeActionUntil)lifeAction=null;
+     if(lifeAction==="sip"){head+=.012;hands+=.5;}
+     if(lifeAction==="read"){gazeY+=.55;head+=.010;}
+     if(Math.floor(seconds)%30===0)applyLife();
+   }
+   if(lookFade<1&&dt){lookFade=Math.min(1,lookFade+dt/1.15);
+     if(lookFade>=1&&renderer&&lookImages[lookName])renderer.commitBtoA(lookImages[lookName]);}
+   const LA=LOOKS[lookFrom]||LOOKS.suit,LB=LOOKS[lookName]||LOOKS.suit;
+   const mix4=(a,b)=>a.map((v,i)=>v+(b[i]-v)*lookFade);
+   shoulders+=handRaise*.55;hands+=handRaise*.7;arm+=handRaise*.6;
+   renderer.render([yaw,head,breath,blink],[gaze,gazeY,Math.max(energy,visualSpeech,viseme.open*.9)],[lean,shoulders,hands,legs],[nod,arm,ankle,calf],
+     [viseme.open,viseme.round,viseme.wide,viseme.teeth],[smile,life.light],
+     {fade:lookFade,cropA:LA.crop,cropB:LB.crop,mouthLm:mix4(LA.mouth,LB.mouth),eyesLm:mix4(LA.eyes,LB.eyes),
+      glassLm:mix4(LA.glass,LB.glass),state:[glassesOff,bookHeld,handRaise,lookName==="suit"?1-lookFade:lookFrom==="suit"?lookFade:0],
+      bookPos:mix4(LA.book,LB.book)});
+   frameCount++;snapshot={authorized,head,blink,smile,pose:poseName,mood,look:lookName,glassesOff,bookHeld,life:life.activity,mouth:Math.max(energy,visualSpeech),audioMouth:energy,visualSpeech,textPhase,textReact,breath,gaze,lean,shoulders,hands,legs,nod,arm,ankle,calf,react,attend,ponder,frames:frameCount};
  }
  function tick(t){raf=0;if(!still())return;if(reduced.matches){draw(t,true);return;}
   const gap=t-lastFrame;lastFrame=t;
@@ -268,8 +472,12 @@ export function mountRoyePuppet(host,{profileHost,verifyPremium,assetPath="/priv
    if(digest!==EXACT_SHA||epoch!==generation||await verifyPremium()!==true)throw Error("Asset or entitlement changed");
    if(epoch!==generation)return;
    objectURL=URL.createObjectURL(new Blob([bytes],{type:"image/png"}));const img=new Image();img.src=objectURL;await img.decode();if(epoch!==generation)return;
+   lookImages.suit=img;await loadLookImages();if(epoch!==generation)return;
+   try{const stored=localStorage.getItem("royes-look");if(stored&&LOOKS[stored]&&stored!=="suit"){lookFrom="suit";lookName=stored;}}catch{}
    canvas=document.createElement("canvas");canvas.setAttribute("aria-hidden","true");const vw=Math.max(384,Math.min(768,Math.round(Math.min(host.clientWidth||512,(host.clientHeight||768)*2/3)*1.25)));canvas.width=vw;canvas.height=Math.round(vw*1.5);canvas.className="royes-exact-puppet";host.append(canvas);
-   renderer=setup(canvas,img);const crop=document.createElement("canvas");crop.width=crop.height=384;crop.getContext("2d").drawImage(img,337,44,358,358,0,0,384,384);const blob=await new Promise(resolve=>crop.toBlob(resolve,"image/png"));if(epoch!==generation)return;if(!blob)throw Error("Crop failed");cropURL=URL.createObjectURL(blob);const profile=new Image();profile.src=cropURL;profile.alt="";profile.className="royes-profile-crop";profileHost.append(profile);
+   renderer=setup(canvas,img);
+   if(lookName!=="suit"&&lookImages[lookName]){renderer.setTextureB(lookImages[lookName]);lookFade=1;lookFrom=lookName;renderer.commitBtoA(lookImages[lookName]);}
+   applyLife(true);const crop=document.createElement("canvas");crop.width=crop.height=384;crop.getContext("2d").drawImage(img,337,44,358,358,0,0,384,384);const blob=await new Promise(resolve=>crop.toBlob(resolve,"image/png"));if(epoch!==generation)return;if(!blob)throw Error("Crop failed");cropURL=URL.createObjectURL(blob);const profile=new Image();profile.src=cropURL;profile.alt="";profile.className="royes-profile-crop";profileHost.append(profile);
    draw(performance.now(),true);onReady(cropURL);wake();
   }catch{if(at===generation||authorized)release();}
   finally{checking=false;}
@@ -281,10 +489,14 @@ export function mountRoyePuppet(host,{profileHost,verifyPremium,assetPath="/priv
   }catch{return false;}
  }
  function clearTextReaction(){textReact=0;}
- function setViseme(v){viseme={open:clamp(Number(v?.open)||0,0,1),round:clamp(Number(v?.round)||0,0,1),wide:clamp(Number(v?.wide)||0,0,1),teeth:clamp(Number(v?.teeth)||0,0,1)};wake();}
+ function setViseme(v){visemeTarget={open:clamp(Number(v?.open)||0,0,1),round:clamp(Number(v?.round)||0,0,1),wide:clamp(Number(v?.wide)||0,0,1),teeth:clamp(Number(v?.teeth)||0,0,1)};wake();}
  function setEmotion(e){emotion={name:String(e?.emotion||'warm'),gesture:String(e?.gesture||'none'),until:performance.now()+4200};
   mood=emotion.name;try{sessionStorage.setItem("royes-mood",mood);}catch{}
   if(e?.pose)choosePose(String(e.pose));else if(Math.random()<.55)choosePose();
+  if(e?.glasses==="off")glassesTarget=1;if(e?.glasses==="on")glassesTarget=0;
+  if(e?.prop==="book")bookTarget=1;if(e?.prop==="putdown")bookTarget=0;
+  if(e?.look&&LOOKS[e.look])setLook(e.look,{byHer:true});
+  if(mood==="serious"&&Math.random()<.6)setLook("suit",{byHer:true});
   wake();}
  function setSpeechActive(value){speechActive=value===true&&authorized;if(!speechActive){smoothed=0;react=0;}wake()}
  function setSpeechAudio(element){
@@ -309,5 +521,7 @@ export function mountRoyePuppet(host,{profileHost,verifyPremium,assetPath="/priv
  document.addEventListener("visibilitychange",visibility);reduced.addEventListener("change",motion);
  const timer=setInterval(()=>{if(!document.hidden)void sync();},60000);
  function destroy(){clearInterval(timer);observer.disconnect();document.removeEventListener("visibilitychange",visibility);reduced.removeEventListener("change",motion);release();audioCtx?.close();}
- void sync();return Object.freeze({sync,playSample,pause,setSpeechActive,setSpeechAudio,setViseme,setEmotion,clearTextReaction,destroy,snapshot:()=>({...snapshot})});
+ void sync();return Object.freeze({sync,playSample,pause,setSpeechActive,setSpeechAudio,setViseme,setEmotion,clearTextReaction,destroy,
+  setLook:name=>setLook(name,{member:true}),getLook:()=>lookName,looks:()=>Object.keys(LOOKS),
+  life:lifeContext,snapshot:()=>({...snapshot})});
 }

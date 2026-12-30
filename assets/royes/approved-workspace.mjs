@@ -1,4 +1,4 @@
-import {mountRoyePuppet} from "./approved-puppet.mjs?v=royes-alive-2";
+import {mountRoyePuppet} from "./approved-puppet.mjs?v=royes-wardrobe-3";
 export function mountApprovedWorkspace({legacy,mainHost,previewHost,center,isPremium,getMemberKey,onPortrait,verifyPremium}){
  const doc=mainHost.ownerDocument,stage=doc.createElement("div"),profile=doc.createElement("div");
  stage.className="royes-approved-background";stage.setAttribute("aria-hidden","true");
@@ -21,6 +21,17 @@ export function mountApprovedWorkspace({legacy,mainHost,previewHost,center,isPre
  const section=doc.createElement("section");section.className="diamond-royce-character royes-approved-panel";section.hidden=true;section.setAttribute("aria-label","ROYES, your Diamond companion");
  const scene=doc.createElement("div");scene.className="diamond-royce-scene";section.append(scene);
  const status=doc.createElement("p");status.className="diamond-royce-character-status";status.textContent="Royes · here with you 💛";section.append(status);
+ const wardrobe=doc.createElement("div");wardrobe.className="royes-wardrobe";wardrobe.setAttribute("aria-label","Royes wardrobe");
+ const lookBtns={};
+ for(const [name,label] of [["suit","Suit"],["cream","Cream knit"],["terracotta","Terracotta"],["sage","Sage cardigan"]]){
+  const b=doc.createElement("button");b.type="button";b.textContent=label;b.dataset.look=name;
+  b.addEventListener("click",()=>{puppet?.setLook?.(name);paintWardrobe();});
+  lookBtns[name]=b;wardrobe.append(b);
+ }
+ section.append(wardrobe);
+ function paintWardrobe(){const cur=puppet?.getLook?.()||"suit";
+  for(const [n,b] of Object.entries(lookBtns))b.setAttribute("aria-pressed",String(n===cur));
+  const life=puppet?.life?.();if(life)status.textContent=`Royes · ${life.activity} 💛`;}
  let owner="",puppet=null,old=legacy,ready=false,disposed=false,textTurn=null;
  // Text conversations are silent. Store only a bounded numeric presentation
  // envelope derived from the actual returned reply, not its text or audio.
@@ -74,7 +85,7 @@ export function mountApprovedWorkspace({legacy,mainHost,previewHost,center,isPre
     getMotionState:()=>mainHost.dataset.callActive==="true"?mainHost.querySelector(".diamond-royce-call")?.dataset.phase||"idle":"idle",
     getTextActivity:textActivity,
     verifyPremium:async()=>member()===expected&&await verifyPremium(expected)&&member()===expected,
-    onReady:url=>{if(member()!==expected)return;old?.destroy();old=null;ready=true;section.hidden=mainHost.hidden;
+    onReady:url=>{paintWardrobe();if(member()!==expected)return;old?.destroy();old=null;ready=true;section.hidden=mainHost.hidden;
       const img=doc.createElement("img");img.src=url;img.alt="";previewHost.replaceChildren(img);onPortrait(url);place()},
     onRelease:()=>{if(ready){clear();}else stage.remove();}
    });
@@ -88,5 +99,5 @@ export function mountApprovedWorkspace({legacy,mainHost,previewHost,center,isPre
   place();
  }
  const observer=new MutationObserver(sync);observer.observe(mainHost,{attributes:true,attributeFilter:["hidden","data-profile-open","data-call-active"]});
- sync();return Object.freeze({sync,beginTextTurn,finishTextTurn,replyTextTurn,cancelTextTurn,snapshot:()=>puppet?.snapshot(),setSpeechActive:value=>puppet?.setSpeechActive(value),setSpeechAudio:audio=>puppet?.setSpeechAudio(audio),setViseme:v=>puppet?.setViseme?.(v),setEmotion:e=>puppet?.setEmotion?.(e),destroy(){disposed=true;cancelTextTurn();doc.removeEventListener("visibilitychange",visibility);observer.disconnect();boundsObserver.disconnect();window.removeEventListener("resize",updateBounds);puppet?.destroy();old?.destroy();clear()}});
+ sync();return Object.freeze({sync,beginTextTurn,finishTextTurn,replyTextTurn,cancelTextTurn,snapshot:()=>puppet?.snapshot(),setSpeechActive:value=>puppet?.setSpeechActive(value),setSpeechAudio:audio=>puppet?.setSpeechAudio(audio),setViseme:v=>puppet?.setViseme?.(v),setEmotion:e=>{puppet?.setEmotion?.(e);setTimeout(paintWardrobe,1400);},setLook:n=>{puppet?.setLook?.(n);paintWardrobe();},getLook:()=>puppet?.getLook?.(),life:()=>puppet?.life?.(),destroy(){disposed=true;cancelTextTurn();doc.removeEventListener("visibilitychange",visibility);observer.disconnect();boundsObserver.disconnect();window.removeEventListener("resize",updateBounds);puppet?.destroy();old?.destroy();clear()}});
 }
